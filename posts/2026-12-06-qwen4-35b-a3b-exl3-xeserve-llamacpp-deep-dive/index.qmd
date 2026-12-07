@@ -1,0 +1,199 @@
+---
+title: "Qwen4-35B-A3B Wave 2: ExLlamaV3 Across Six NVIDIA Tiers, xe-serve v0.4–v0.7.1 Prefix Caching, and llama.cpp SYCL/CUDA Root Causes"
+subtitle: "Cross-platform EXL3 scaling, hybrid prefix-cache engineering, kernel-level bug localizations, and 16 public upstream targets (+2 local PR evaluations)"
+date: 2026-12-06
+categories: [qwen4, benchmarks, exllamav3, xe-serve, llama-cpp, basalt, tensorfold, cuda, intel-arc]
+description: "Wave 2 evaluation of Qwen4-35B-A3B across ExLlamaV3 (6 NVIDIA tiers, 12-32 GB VRAM, Linux + Win11), xe-serve v0.4.0–v0.7.1 on Intel Arc Pro B70/B60, llama.cpp SYCL/Vulkan/CUDA kernel & numerics root causes, Windows 11 Basalt sm_120, and TensorFold #6085."
+# image: "./assets/hero-chart.png" # uncomment once hero chart PNG is generated
+---
+
+## 1. Executive Summary & Key Numbers
+
+*Campaign window: `2026-12-05T05:07Z` through `2026-12-07T01:14Z` UTC (local dates `2026-12-05`–`2026-12-06`), immediately following [`Lab-report-2026-12-04`](https://jds1-ai.github.io/Lab-report-2026-12-04/).*
+
+Across ten hardware testbeds (six Linux NVIDIA, two Linux Intel Arc, and two Windows 11 NVIDIA) and four major inference arcs, Wave 2 resolved loader, prefix-caching, and kernel-level bottlenecks on `Qwen4-35B-A3B`:
+
+1. **`ExLlamaV3 1.7.0` (`Mia-AiLab` EXL3 packs) across six NVIDIA tiers (`12–32 GB` VRAM):** An in-memory `GatedResidual` 8-bpw EXL3 dequantization shim (verified `14/14` / `3,453` chars greedy byte-identical and within `±0.4` row-ULP of ExLlamaV3's CUDA reconstruction on the same 8 sampled tensors: shim `1.28–3.32` vs. kernel `1.51–3.01`) unlocked all packs with zero `site-packages` edits. `2× RTX 5060 Ti -tp` (`16GB` pack) reached `91.39` client / `90.45` engine `t/s` (`13/13` applicable PASS), `2× RTX 3060 -tp` (`70.65` engine) tied `llama.cpp Q4_K_M` (`70.28–70.38`) at `c=1` while beating `long@32.7k` by `+6.0%` (`68.8` vs `64.93`) and freeing `~4 GiB`/card, mixed `3060 + 5060 Ti -tp` hit `83.83` client / `82.95` engine (`0.998×` single `5060 Ti`, `+21.5%` over mixed `autosplit`), and `2.0bpw` ran at `61.85–66.56 t/s` on single `12 GB` `RTX 3060` cards (`64K` INT4 KV) and `89.2 t/s` on Win11 `RTX 4070 Ti SUPER`. However, `2.0bpw` failed `math_canonical` on every host that ran the golden suite (`11/13` on both Linux `RTX 3060` hosts; `12/13` on `RTX 5060 Ti`) and slipped the non-thinking arithmetic probe across all 4 Win11 blocks (`"33"`/`"40"` vs `42`), `-dm mtp` regressed at low acceptance (`0.76–0.91×`, `1.79×` NVMe PLE reads, `exllamav3#693`), and `3.0bpw` OOM'd single `16 GB` cards at `1,387` prompt tokens.
+2. **`xe-serve` `v0.4.0 → v0.4.2 → v0.5.0 → v0.7.1` on Intel Arc Pro B70/B60:** Closed `#6` (`mlock=partial` + warning UX verified in `v0.4.2`), measured Tier-1 `41–122×` (`1c`; `125.5×` on `B60 TP=2+DFlash`) and Tier-2 `23–57×` hybrid prefix-cache TTFT speedups (`v0.4.2`, up to `285.79` client / `289.56` engine `t/s` on `2× B70 TP=2 DFlash-2` `XeBit4`) and `15–34%` real multi-turn agent wall-time gains (`v0.5.0`, `cache_read` `82.2–84.8%`; cross-pack `TP=2+DFlash` decode vs same-window `v0.4.2` was `-16.1%` B70 and `-7.3%` B60, and `TP=2` prefill was `-5%/-4%` B70 and `-4%/-2%` B60), diagnosed synchronous user-only snapshot stalls (`#34`), and saw `#34` closed at `22:45Z` by commit `77431b6c` (landing the remaining half of `@harpsychord`'s PR `#30`), followed by the async capture approach suggested in `#3`/`#34` shipping in `v0.7.1` (`7d05cbe`, unbenched).
+3. **`llama.cpp` `master` (`8e821c7292c9`) kernel & numerics root causes (SYCL, Vulkan, CUDA):** Filed two root-caused SYCL BF16 issues (`#33940`: `13×` `Q4_K_M` slowdown from `8,192` per-slice oneDNN calls/tok; `#33941`: oneDNN BF16 non-determinism `self-KLD 0.0081–0.0087 → 0.000000` with `GGML_SYCL_ENABLE_DNN=0`), verified CUDA sparse `q8_0` KV PR `#33682` (`+11.16%` @32K / `+21.93%` @64K on `5060 Ti`, `+7.63%` @32K on `3070`, within `~1.2%` of `f16` at `0.988–0.993×` @32K and `0.999×` @64K with `-46.9%` KV bit-width, while `q4_0` stays on dense scan `#33776`), and isolated `#33751` `-ub` sensitivity (`11.4–13.3×` mean / `13.9–16.5×` `p99` heavy tail [`13.7×` on `512→4`] over a same-host 128-expert attention-only MoE control; first differing carried state localized to `blk.0` `GATED_DELTA_NET` `cache_s_l0` with `SSM_CONV` `cache_r_l0` bit-identical).
+4. **Windows 11 `Basalt` `sm_120` (`#1408`), `llama.cpp` `#33631`, and `TensorFold` `#6085`:** `Basalt v0.6.2` (`0459d66bd8`, CUDA `13.5`) hit `106.52 t/s` client (`104.8` engine, `1.61%` spread, `8K` `3/3` needles at `101.33 t/s`) on Win11 `1× RTX 5060 Ti 16 GB`; `ashhart/TensorFold#6085` was marked **"READY to land on this head"** on `ce332605cd` (`2026-12-06T20:03:26Z`) and rebased since to `8f79d9c93` (awaiting maintainer re-check).
+
+| Hardware ID | Engine & Pin | Model / Quant | Decode c=1 (tok/s) | Prefill 4k / 32k (tok/s) | Quality / Retrieval | Gate Status | Verdict |
+|---|---|---|---|---|---|---|---|
+| `linux-nv-2x5060ti-a` | `ExLlamaV3 1.7.0` + shim (`1×`) | `Mia 16GB` (`7bcdef51`) | `85.36` client (`84.6` eng) | `3381.8 / 3733.8` | `13/13` (+1 unmeas.), `3/3 @32k` | `PASS` | `CANDIDATE` |
+| `linux-nv-2x5060ti-a` | `ExLlamaV3 1.7.0` + shim (`2× -tp`) | `Mia 16GB` (`7bcdef51`) | `91.39` client (`90.45` eng) | `2685.0 / 2883.9` | `13/13` (+1 unmeas.), `3/3 @32k` | `PASS` | `CANDIDATE` |
+| `linux-nv-2x5060ti-a` | `ExLlamaV3 1.7.0` + shim (`1×`) | `Mia 3.0bpw` (`4a31d1e4`) | `76.77` client (`76.05` eng) | OOM at `1,387` tok | `13/13` post-OOM, `0/3 @32k` | `INVALID` | `DISQUALIFIED_CAPACITY` |
+| `linux-nv-2x3060` | `ExLlamaV3 1.7.0` + shim (`1×`) | `Mia 2.0bpw` (`6d944388`) | `66.56` client (`66.05` eng) | `2034.6 / 2096.9` | `11/13 FAIL`, `3/3 @32k` | `FAIL` | `DIAGNOSTIC` |
+| `linux-nv-2x3060` | `ExLlamaV3 1.7.0` + shim (`2× -tp`) | `Mia 16GB` (`7bcdef51`) | `71.31` client (`70.65` eng) | `1995.6 / 2038.1` | `13/13` (+1 unmeas.), `3/3 @32k` | `PASS` | `CANDIDATE` |
+| `linux-nv-1x3060-1x5060ti` | `ExLlamaV3 1.7.0` + shim (mixed `-tp`) | `Mia 16GB` (`7bcdef51`) | `83.83` client (`82.95` eng) | `2347.9 / 2471.6` | `13/13` (+1 unmeas.), `3/3 @32k` | `PASS` | `NET_WIN` |
+| `linux-nv-1x3060-sata` | `ExLlamaV3 1.7.0` + shim (`1×`, SATA) | `Mia 2.0bpw` (`6d944388`) | `61.85` client (`3.04%` spread) | `1068.4 / 1811.8` | Probes: tool PASS, math_exact PASS, zurich FAIL; `3/3 @32k` (no golden) | `UNMEASURED` | `DIAGNOSTIC` |
+| `win11-nv-4070tis` | `ExLlamaV3 1.7.0` + shim (`1×`) | `Mia 2.0bpw` / `16GB` | `89.2` / `87.3` (code) | `—` | Retok drift `0.0%`, `math_42` = `"33"` (no golden) | `UNMEASURED` | `DIAGNOSTIC` |
+| `win11-nv-5060ti` | `Basalt v0.6.2` (`0459d66bd8`, `1×`) | `NVFP4` (`kaushikvira`) | `106.52` client (`104.8` eng) | `1729.6 (2K) / 3373.7 (8K)` | `3/3 @8K` (`101.33 t/s`, no golden) | `UNMEASURED` | `DIAGNOSTIC` |
+| `linux-arc-2xb70` | `xe-serve v0.4.2` (`2× TP=2`, `dflash`) | `XeBit4` | `285.79` client (`289.56` eng) | `—` | `13/13` applicable (thinking ON; `12/14` raw + apostrophe rescore), `3/3 @32k` | `PASS` | `NET_WIN` |
+| `linux-arc-2xb70` | `xe-serve v0.5.0` (`1×` / `2× TP=2`, `dflash`) | `XeBit4.9` | `123.0` (1c) / `238.3` (`TP=2 dflash`, `-16.1%` vs v0.4.2) | `6244 / 4816` (1c, cache on) | `13/13` (+1 unmeas., thinking OFF), `3/3 @32k` | `PASS` | `CANDIDATE` |
+| `linux-arc-2xb60` | `xe-serve v0.5.0` (`1×` / `2× TP=2`, `dflash`) | `XeBit4.3` | `93.4` (1c) / `201.8` (`TP=2 dflash`, `-7.3%` vs v0.4.2) | `3933 / 2823` (1c, cache on) | `13/13` (+1 unmeas., thinking OFF), `3/3 @32k` | `PASS` | `CANDIDATE` |
+| `linux-arc-2xb70` | `llama.cpp` SYCL `8e821c7292c9` | `Q4_K_M` (`DNN=1` vs `0`) | `4.78–4.92` / `10.40–10.57` | `—` | Non-deterministic (`self-KLD 0.0081` @ `DNN=1`) | `FAIL` | `DIAGNOSTIC` |
+| `linux-nv-2x5060ti-a` | `llama.cpp` CUDA `#33682` (`q8_0` KV) | `Q4_K_M` (`18/40` MoE GPU) | `48.34` (@32K) / `46.98` (@64K) | `—` | `4646/4646` ops, `13/13` (+1 unmeas.) | `PASS` | `NET_WIN` |
+| `linux-nv-3070` | `llama.cpp` CUDA `#33682` (`q8_0` KV) | `Q4_K_M` (`5/40` MoE GPU) | `30.67` (@32K) | `—` | `4646/4646` ops, `-740 MiB` @64K | `PASS` | `NET_WIN` |
+
+*(Golden gate note: Linux hosts lack `bubblewrap`, leaving `code_canonical` unmeasured; passing Linux golden suites are reported explicitly as `13/13 applicable (+1 UNMEASURED: code_canonical)`.)*
+
+---
+
+## 2. Provenance & Build Pin Matrix
+
+| Component | Repository / Source | Pinned Revision / Version | Checksum (`sha256`) / Build Notes |
+|---|---|---|---|
+| `Mia-AiLab` EXL3 `16GB` | `Mia-AiLab/Qwen4-35B-A3B-EXL3-16GB` | `7bcdef51` | Shards `1–9` (`40.32 GB` / `37.55 GiB`) byte-identical across `16GB`, `2.5bpw`, `2.0bpw`, `3.0bpw` (`00001`: `d3eeba1c…`) |
+| `Mia-AiLab` EXL3 `2.5bpw` | `Mia-AiLab/Qwen4-35B-A3B-EXL3-2.5bpw` | `4b07b1e7` | 13 shards; shares `40.32 GB` BF16 PLE shards `1–9` |
+| `Mia-AiLab` EXL3 `2.0bpw` | `Mia-AiLab/Qwen4-35B-A3B-EXL3-2.0bpw` | `6d9443886679227410c938d8654bedc0a6cfd12c` | `53,214,707,652 B` (`49.56 GiB`, 12 shards; only shards `10–12` = `12.91 GB` unique) |
+| `Mia-AiLab` EXL3 `3.0bpw` | `Mia-AiLab/Qwen4-35B-A3B-EXL3-3.0bpw` | `4a31d1e49db5238f681422d20cdde046bf132a46` | 13 shards; `13/13` SHA-256 verified |
+| Tokenizer Overlay Source | `turboderp/Qwen4-35B-A3B-exl3` | `2.65bpw_h4_ng8` @ `195bf3c9` | Supplies 6 missing `transformers` Qwen4 custom-code files (`tokenization_qwen4.py`, `processing_qwen4.py`, etc.) |
+| `ExLlamaV3` & Canaries | `turboderp-org/exllamav3` | `1.7.0+cu128.torch2.11.0`; PR `#660` (`25e188661`), `dev` (`777e57b16`) | `torch 2.11.0+cu128`; in-memory `GatedResidual.load` shim (`1.28–3.32` row-ULP; zero `site-packages` edits) |
+| `xe-serve` | `SergiioB/xe-serve` | `v0.4.0` (`9e97dfe01`) → `v0.4.1` (`ce305b999`) → `v0.4.2` (`39966aa4b`) → `v0.5.0` (`3b5c212e`) → `PR #30` (`e4ecb0ab`) → `v0.7.1` (`7d05cbe`) | Kernel packs `477db013…` (`v0.4.0–v0.4.2`) and `bbe419b2…` (`v0.5.0`, 57 files); `compute-runtime 26.40.40196.15` |
+| `llama.cpp` | `ggml-org/llama.cpp` | `master` `8e821c7292c9`; PRs `#33903` (`05c8e7b9`), `#33710` (`653ee6f2`), `#33682` (`f61908cefa2d`, tree `632c607d21cf`); Win11 `b13002` (`e339c7d31`) | SYCL: oneAPI `2026.1` `icpx` (`-DGGML_SYCL=ON -DGGML_SYCL_F16=ON -march=x86-64-v3`); CUDA `13.3` (`sm_120`) / `12.0` (`sm_86`) / `13.5` (Win11) |
+| `GGUF` Models & Controls | `ggml-org/Qwen4-35B-A3B-GGUF`, `unsloth/Qwen4-35B-A3B-GGUF` | `Q4_K_M` (`064e8f1c…7dea`), `UD-Q4_K_XL` (`c70ce391…`/`419b9385…`), `UD-IQ4_XS`, `UD-IQ2_M` | `UD-IQ2_M` split: `15,092,736,096 B` core + `11,520,258,240 B` PLE; controls: `Qwen3-Coder-30B-A3B-Instruct-Q4_K_M` (MoE), `qwen3-32B-Q4_K_M` (dense) |
+| `Basalt` | `jesdga95/basalt` | `main` `0459d66bd8` (`v0.6.2`) | CMake `4.5.1`, Ninja `1.13.2`, `-DBASALT_MODELS=qwen4exp`, VS 2022 `17.14.45`, CUDA `13.5`; model `kaushikvira/Qwen4-35B-A3B-nvfp4-basalt` (`45,371,275,429 B`) |
+| `TensorFold` | `ashhart/TensorFold` | PR `#6085` (READY on `ce332605cd`; fork head `8f79d9c93`) | READY on `ce332605cd` (`2026-12-06T20:03:26Z`); rebased since to `8f79d9c93` (`unstable`), awaiting re-check |
+
+---
+
+## 3. Detailed Results by Campaign
+
+### 3.1 `ExLlamaV3 1.7.0` (`Mia-AiLab` EXL3) Across Six NVIDIA Tiers
+
+#### In-Memory Loader Shim, CPU-Staging `-tp` Fix & Shard Deduplication
+Stock `ExLlamaV3 1.7.0` fails to load `Mia-AiLab` EXL3 packs on two fronts:
+1. `GatedResidual.load` (`hyperconnections.py`) expects plain `.weight` tensors, whereas these packs store `{attn,mlp}_hyper_connection.input_mix_weight_{down,up}` as 8-bpw EXL3 tensors (`.mcg/.suh/.svh/.trellis`). Under `-tp`, `Model._load_tp()` also invokes `GatedResidual.load(torch.device("cpu"))` before `tp_export()`, which crashes `LinearEXL3._reconstruct_inner()` if not staged on CUDA.
+2. Mia repositories omit the 6 `transformers` custom-code files required when loading with `trust_remote_code`.
+
+An in-memory monkeypatch (`mia_shim.py` + `run_shimmed.py`) stages CPU-targeted tensors onto `cuda:0`, reconstructs `FP16` weights via `LinearEXL3(...).get_weight_tensor().T.half().contiguous()`, and preserves `self.tiled = False` for `tp_export()` without modifying `site-packages`. Verification:
+- **Numerical accuracy:** Within `±0.4` row-ULP of ExLlamaV3's own CUDA reconstruction on the same 8 sampled tensors (shim `1.28–3.32` vs. kernel `1.51–3.01` against an `fp64` Hadamard reference; shim higher on 2 of 8 tensors by up to `0.32`), bias ratio `<= 0.0022`.
+- **Greedy byte-identity:** `14/14` golden cases (`3,453 / 3,453` response characters + `tool_calls`) matched 100% byte-identically between the initial reviewed single-GPU shim (`a73e9f58`) and the final `SIGTERM`-safe TP-capable shim (`a1960199`).
+- **Shard deduplication:** Shards `1–9` (`40.32 GB` BF16 PLE) carry identical SHA-256 hashes across `16GB`, `2.5bpw`, `2.0bpw`, and `3.0bpw`, cutting `2.0bpw` net downloads to `12.91 GB` via hardlinks/symlinks.
+
+#### Six-Host Benchmark & Correctness Matrix (`64K` INT4 KV on Linux, `32K` KV 8/4 on Win11, `--vision off`)
+
+| Host & Mode | Pack | Per-PID VRAM (MiB) | `c=1` Client / **Engine** (tok/s) | Prefill `4k` / `32k` | `long@32.7k` Engine (`needles`) | Golden (`13` + `1` unmeas.) | Notes |
+|---|---|---|---|---|---|---|---|
+| `linux-nv-2x5060ti-a` `1×` | `16GB` | `14,772–14,836` | `85.36` / **`84.5–84.6`** | `3381.8 / 3733.8` | `84.88` client (`3/3`) | **`13/13 PASS`** | Retok drift `0.0%` |
+| `linux-nv-2x5060ti-a` `2× -tp` | `16GB` | `8,170 + 8,652` | `91.39` / **`90.45`** | `2685.0 / 2883.9` (`-21%`) | `85.4` (`3/3`, client `89.11`) | **`13/13 PASS`** | Misses `92.93` `llama.cpp` bar by `1.54 t/s` |
+| `linux-nv-2x5060ti-a` `2× -tp` | `2.5bpw` | `7,848 + 8,330` | `91.39` / **`90.40`** | `2757.9 / 2897.7` | `84.8` (`3/3`, client `88.88`) | **`13/13 PASS`** | `1× 2.5bpw` hit `85.48`, `12/13` (`two_rivers`) |
+| `linux-nv-2x5060ti-a` `2× AS` | `16GB` | `14,836 + 4` | `83.50` / **`82.65`** | `3273.2 / 3652.3` | `81.0` (`3/3`) | **`13/13 PASS`** | Single-GPU collapse onto GPU 0 (`GPU 1` `0%` util) |
+| `linux-nv-2x5060ti-a` `2× AS 256K` | `16GB` | `15,490 + 2,202` | *(engine `83.0–83.2`)* | `—` | `—` | Probe PASS | `0` OOM; `<1 GiB` free on GPU 0 (missed `>=6 GiB` bar) |
+| `linux-nv-2x5060ti-a` `1×` | `3.0bpw` | `15,798` (peak `15,840`) | `76.77` / **`76.05`** | OOM at `1,387` tok | `0/3` (OOM) | `13/13` post-OOM | `256K` load OOM at `15.39 GiB`; unfit for 16 GB 1c |
+| `linux-nv-2x5060ti-b` `1×` | `16GB` | `14,838` | `83.03` / **`82.20`** | `3269.1 / 3679.1` | `80.7` (`3/3`) | **`13/13 PASS`** | `mincore 68.7→23.7%` @ `718` IOPS, flat `82.2` reps |
+| `linux-nv-2x5060ti-b` `2× -tp` | `16GB` | `8,170 + 8,652` | `90.63` / **`89.45`** | `2684.8 / 2877.4` (`-22%`) | `82.7` (`3/3`, client `86.84`) | **`13/13 PASS`** | `1.092×` vs 1c; A/A 1c floor `~1%` (`82.20` vs `81.40`) |
+| `linux-nv-2x3060` `1×` | `2.0bpw` | `11,656` | `66.56` / **`66.05`** | `2034.6 / 2096.9` | `64.1` (`3/3`) | **`11/13 FAIL`** | Fails `math_canonical` (`39` vs `42`) + `two_rivers` |
+| `linux-nv-2x3060` `2× AS` | `16GB` | `11,678 + 3,274` | `64.74` / **`64.10`** | `2123.9 / 2335.2` | `62.9` (`3/3`) | **`13/13 PASS`** | Genuine 2-card `autosplit` (`0.5 ms/tok` hop) |
+| `linux-nv-2x3060` `2× -tp` | `16GB` | `7,914 + 8,030` | `71.31` / **`70.65`** | `1995.6 / 2038.1` (`-13%`) | **`68.8`** (`3/3`) | **`13/13 PASS`** | Ties `llama.cpp` `70.28–70.38` c1; **`+6.0%` `long@32.7k`** (`64.93`); frees `~4 GiB`/card |
+| `linux-nv-1x3060-1x5060ti` `1× 5060` | `16GB` | `14,838` | `84.04` / **`83.20`** | `3338.8 / 3770.1` | `81.9` (`3/3`) | **`13/13 PASS`** | `mincore 61.4→26.1%`, flat engine reps `[83.7..83.0]` |
+| `linux-nv-1x3060-1x5060ti` mixed `AS` | `16GB` | `11,678 + 3,314` | `68.97` / **`68.40`** | `2132.6 / 2330.1` | `66.2` (`3/3`) | **`13/13 PASS`** | `0.821×` 1× 5060 Ti (greedy fills 3060 first) |
+| `linux-nv-1x3060-1x5060ti` mixed `-tp` | `16GB` | `6,654 + 9,280` | `83.83` / **`82.95`** | `2347.9 / 2471.6` (`+6%` vs AS) | `80.7` (`3/3`) | **`13/13 PASS`** | `0.998×` 1× 5060 Ti (`-gs 11.2,15.0`); `+21.5%` over AS |
+| `linux-nv-1x3060-sata` `1×` (SATA) | `2.0bpw` | `11,656` (peak `11,747`) | `61.85` / `60.7–62.1` | `1068.4 / 1811.8` | `63.1` (`3/3`) | No golden (probes: tool PASS, math_exact PASS, zurich FAIL) | `3.06–3.34 GiB` RSS; `783.5` med IOPS decode; `zurich` answered `Limmat`/`Aare`; `is_prime` probe string-check bug |
+| `win11-nv-4070tis` `1×` (WDDM) | `2.0bpw` / `2.5bpw` / `16GB` | `13,066` / `15,944` / `15,505` | `89.2` / `87.2` / `87.3` (code) | `—` | `—` | No golden (retok `0.0%`, tool/zurich PASS) | `16GB` needs `single_gpu` override; `-dm mtp` drops chat `87.7→72.6` (`0.83×`) |
+
+- **Linux NVMe PLE streaming is effectively free:** Dropping page-cache residency (`68.7% → 23.7%` at `718` IOPS on `linux-nv-2x5060ti-b`; `61.4% → 26.1%` at `392` IOPS on `linux-nv-1x3060-1x5060ti`) produced completely flat within-run `c=1` reps (`[82.2, 82.2, 82.2, 82.2]`). Only `linux-nv-1x3060-sata` (`i7-4790K` DDR3 + SATA SSD, `61.85` vs `66.56`) showed a measurable platform/storage penalty.
+- **`-dm mtp` slowdown & `1.79×` PLE read amplification (`turboderp-org/exllamav3#693`):** On `linux-nv-2x5060ti-a` `2.0bpw` (`0.0%` evicted PLE), `-dm mtp` dropped median decode to `77.09` vs `84.83` (`0.91×`; `[90.3, 86.4, 67.8, 67.3]` at `38% / 36% / 22% / 21%` acceptance), and on stock unshimmed `2.65bpw_h4_ng8` with PLE fully RAM-cached it ran `79.8` vs `104.6 t/s` (`0.76×`). On `win11-nv-4070tis` `2.5bpw`, `-dm mtp` cut chat decode `87.7 → 72.6 t/s` (`0.83×`) while raising NVMe read ops **`1.79×` (`1,403 → 2,509 reads/s`, `2.16×`/tok vs `2.18×` verify-path prediction)** and breaking greedy identity at `char 43` (`char 33` on `2.0bpw`, `char 198` on `2.65bpw`).
+- **Local canary on `turboderp-org/exllamav3#660` (`25e188661`, `EXL3_NGRAM_CACHE_MB=4096`):** With all 9 PLE shards evicted (`mincore = 0.0%`) before Pass 1 and again before Pass 2 on `linux-nv-2x5060ti-a`, `PR #660` cut identical-prompt replay disk reads by **`-99.92%`** plain (`14,477 → 12` ops) and **`-99.81%`** MTP (`27,971 → 52` ops) with `4/4` (`3,964 / 3,964` and `4,044 / 4,044` chars) greedy byte-identity and `-2.5%` / `-1.6%` Pass-1 cold overhead (`83.44` vs `85.61`; `82.33` vs `83.69`). On fast NVMe, warm decode was neutral (`85.68` vs `85.82`); slow-storage non-repeated testing remains pending before adoption.
+
+---
+
+### 3.2 Intel Arc `xe-serve` Progression (`v0.4.0` → `v0.4.2` → `v0.5.0` → `PR #30` → `v0.7.1`)
+
+1. **`mlock` Fix Verified (`#6` CLOSED in `v0.4.2`):** On `v0.4.0` (`9e97dfe01`), silent `RLIMIT_MEMLOCK` failure (`15.71 GiB` limit `< 19.37 GiB` `ngram_int8_row128.bin`) caused `109–114 t/s` cold starts with `+4,921` `majflt`, while `prlimit --memlock=unlimited` gave flat `147.7–149.6 t/s` (`0` `majflt`). In `v0.4.2` (`39966aa4b`), reading `/proc/<pid>/status` `VmLck` and `/proc/<pid>/smaps` `Locked:` on the `B70` host verified genuine kernel pinning of `15.64 GiB` (`80.7%`) in `mlock=partial` mode alongside exact warning UX (`mlock=yes` at `100%` `20,312,960 kB` under `unlimited`); on the `B60` host, the engine log reported `mlock=partial-11.56/19.37GiB` (`VmLck` was not read separately).
+2. **`v0.4.2` (`39966aa4b`, `XeBit4` B70 / `XeBit3.6m` B60) Throughput & Hybrid Prefix Cache (`#3` CLOSED):**
+   - **Throughput (`c=1` client / engine):** `1× B70`: `147.34` (`149.1`) `k0`, `198.89` (`201.89`) `mtp2`, `241.32` (`246.16`) `dflash`; `2× B70 TP=2`: `182.81` (`184.31`) `k0`, `285.79` (`289.56`) `dflash`. `1× B60`: `104.83` (`105.61`) `k0`, `146.18` (`147.6`) `mtp2`, `169.38` (`171.42`) `dflash`; `2× B60 TP=2`: `125.82` (`126.64`) `k0`, `217.72` (`220.22`) `dflash`.
+   - **Golden caveat (thinking ON):** Because `v0.4.2` defaults `enable_thinking = true` (`src/main.cpp:2821` at tag `v0.4.2`) and `--no-think` was not passed, `v0.4.2` golden suites (`13/13` applicable) ran with thinking ON, and `B70 TP=2+DFlash` scored `12/14` raw plus the standing apostrophe rescore on `safety_boundary`. Only `v0.5.0`'s follow-up golden proved thinking OFF (`reasoning_len = 0`).
+   - **Hybrid Prefix Cache (SSE TTFT):** On `B70` `1c k0`, `12K` (`12,288` tok) dropped `2,080 ms → 50.6 ms` Tier-1 (`41.1×`) / `88.9 ms` Tier-2 (`23.4×`), and `32K` (`31,830` tok) dropped `6,101 ms → 58.2 ms` Tier-1 (`104.9×`) / `107.8 ms` Tier-2 (`56.6×`). On `B60` `1c k0`, `32K` dropped `10,649 ms → 87.2 ms` (`122.2×`) / `197.2 ms` (`54.0×`; `125.5×` on `B60 TP=2+DFlash`). `aligned_12k` (`12,288` = `6×2048`) Tier-2 output matched `--no-prefix-cache` `4/4` bit-identically.
+   - **Stall diagnosed (`#3` / `v0.4.3` note):** Synchronous `capture_prefix_entry()` between SSE Token #1 and Token #2 added `~30 ms` per short request and cut apparent client decode by **`-57.4%`** (`122.91 → 52.31 t/s`) on 32K short-completion probes; we suggested staging GPU→GPU (`d2d`) before decode and draining `d2h` asynchronously after `[DONE]`.
+3. **`v0.5.0` (`3b5c212e`, `XeBit4.9` B70 / `XeBit4.3` B60 — different tiers, no cross-GPU ratio) & `#34` / `v0.7.1` Resolution:**
+   - **Live multi-turn agent sessions (`system+tools` Tier-2 cache):** Wall time dropped **`15–34%`** across `12K`, `28K`, and `44K` tool-calling sessions (`6,801 → 4,482–5,021 ms`, `9,040 → 7,647–7,681 ms`, `11,531 → 8,638 ms`), `cache_read` rose `66.7–75.0% → 82.2–84.8%` (`16/16` exact answers; `/metrics` `81.1–83.3%` prompt tokens reused, `3.96 GiB` / `4.0 GiB` budget). Long/short `32.7K` decode ratio at `TP=2 + DFlash` read `0.65` (`B70`) and `0.56` (`B60`) vs `0.31` / `0.21` on `v0.4.2` (reflecting speculative acceptance plus moving user-only capture before Token #1 rather than a steady-state 500-token decode gain).
+   - **Client `c=1` (`v0.5.0`) & cross-pack delta vs same-window `v0.4.2`:** `B70 XeBit4.9`: `123.0` (1c), `184.8` (1c `dflash`), `152.8` (`TP=2`), `238.3` (`TP=2 dflash`, **`-16.1%`** vs same-window `v0.4.2` `XeBit4` `284.0`); `B60 XeBit4.3`: `93.4`, `157.3`, `114.2`, `201.8` (**`-7.3%`** vs same-window `v0.4.2` `XeBit3.6m` `217.6`). `TP=2` prefill was `-5%/-4%` (`B70`) and `-4%/-2%` (`B60`), so the vendor's `2.2–2.6×` prefill claim did not reproduce. Golden `13/13` applicable (`+1 UNMEASURED`) passed with `--no-think` (`reasoning_len = 0`), `3/3` needles, `0` `xe` faults.
+   - **User-only (`system_len == 0`) checkpoint cost, `#30`, & `v0.7.1`:** `v0.5.0`'s synchronous `n_prompt - 1` `Q4PrefillCheckpoint` cost `253/285 ms` (`12K` T1/T2) and `495/550 ms` (`32K` T1/T2) on `B70` (`335` and `659–707 ms` on `B60`) plus `+10–15%` cold prefill, and split `aligned_12k` chunks (`diff char 56`). After local validation of `@harpsychord`'s `PR #30` (`4/4` cold parity, `12/12` Tier-2 parity, `50/60 ms` `B70` & `66/78 ms` `B60` live-slot TTFT, noting `12,288` aligned-end fallback to `8192`), `#34` was closed at `22:45:04Z` by commit `77431b6c` (*"From PR #30 by @harpsychord (remaining half …). Closes #34"*). The async capture approach suggested in `#3`/`#34` shipped in a later commit `7d05cbe` (`v0.7.1`, released `23:50:28Z`, maintainer update `23:55:45Z`; `v0.7.1` not yet benched).
+
+---
+
+### 3.3 `llama.cpp` (`master` `8e821c7292c9`) Kernel, Quantized KV & Batch-Split Deep Dive
+
+#### Intel Arc SYCL BF16 Bugs (`#33940`, `#33941`) & PR Receipts (`#33903`, `#33710`, `#31260`)
+- **`#33940` (13× `Q4_K_M` SYCL Decode Slowdown):** `ggml-org/Qwen4-35B-A3B-GGUF` `Q4_K_M` stores `blk.1.ple_conv1d.weight` (`[4, 8192]`) as **BF16** rather than **F16** (`UD-Q4_K_XL`). Because `ggml-sycl`'s batched `MUL_MAT` path asserts `F16` (`ggml-sycl.cpp:4151, 5268`), BF16 falls into a per-slice loop emitting **`8,192` individual `1x1x1x4:1x1x4x1` oneDNN `row_gemm` calls per token** (`40,960` over 5 tokens vs `5` batched F16 calls on `UD-Q4_K_XL`). Setting `GGML_SYCL_ENABLE_DNN=0` recovers `2.2×` (`4.78/4.92 → 10.40/10.57 t/s`; `UD-Q4_K_XL` `64.5 → 66.0 t/s`), leaving a `~6.3×` gap in the per-slice loop itself.
+- **`#33941` (oneDNN BF16 Non-Determinism on SYCL):** Identical SYCL `Qwen4` runs fail A/A (`self-KLD 0.0081` on `B70`, `0.0087` on `2× B60`, vs `0.000000` on dense `qwen3-32B` SYCL and `Qwen4` Vulkan). `llama-eval-callback` (`-c 4096`) localized the first divergence to `indexer_k_raw-3 = MUL_MAT(blk.3.indexer.k_proj.weight [BF16], hc_mixed-3)` (`79` differing tensor sums). With `GGML_SYCL_ENABLE_DNN=0`, differing `sum =` lines dropped **`79 → 0`** and `self-KLD` fell to **`0.000000`** (`max 0.000056`, `99.98%` same top-p).
+- **Arc PR Receipts:** `#33903` (SYCL multi-token MoE MMVQ, `05c8e7b9`): `1295/1295` `MUL_MAT_ID` ops, `13/13` applicable golden PASS, `B70` `pp2/4/8` **`+6.0% / +21.7% / +24.5%`** (6-launch medians, noting `1/6`-launch unattributed slow mode `140.4 t/s` at `pp4`), `2× B60` `+15–18% / +12% / +1.6–2.5%`, MTP `+2.4–3.7%`. `#33710` (Vulkan `HC_POST_SIGMOID_GATE` fusion, `653ee6f2`): `23/23` `DSV4_HC_POST`, `6/6` `DSV4_HC_PRE`, fusion confirmed firing, `+0.2–0.5%` decode on PCIe Arc. `#31260`: `GGML_VK_PERF_LOGGER=1` abort reproduced on `2× B60` (`ggml-vulkan.cpp:16495`).
+
+#### NVIDIA CUDA Sparse `q8_0` KV (`#33682`, `#33776`) & Windows PLE Memory Breakdown (`#33631`)
+`test-backend-ops -o FLASH_ATTN_EXT` passed `4,646 / 4,646` on both `sm_120` (`5060 Ti`) and `sm_86` (`3070`). `nsys` (`q8_0`, `d=32768`) proved `master` dispatches `flash_attn_ext_vec<256,1,q8_0,q8_0>` (`10×`) while `#33682` (`f61908cefa2d`) dispatches `0` `vec` calls and routes through `flash_attn_mask_to_sparse_indices` (`10×`) + `dequantize_block_q8_0_f16<1,1>` (`20×`) + `flash_attn_ext_f16<256,256,1,8>` (`10×`) — cutting KV bit-width **`46.9%`** vs `f16` (`-1,308 MiB` at `128K` on `5060 Ti`; `-740 MiB` at `64K` on `3070`) while flattening `q8_0`'s decode slope to the `f16` floor:
+
+| Card & Build | KV Type | `d=0` | `d=16384` | `d=32768` | `d=65536` | Slope (`µs/KiTok`) |
+|---|---|---:|---:|---:|---:|---:|
+| `5060 Ti` (`sm_120`, `-C 0x0000ffff --cpu-strict 1`) `master` / `#33682` | `f16` | `51.53 / 50.84` | `49.47 / 49.47` | `48.30 / 48.69` | `47.47 / 47.02` | `25.96 / 24.97` |
+| `5060 Ti` (`sm_120`) `master` → `#33682` | `q8_0` | `50.88 → 50.96` | `46.74 → 49.17` | `43.49 → 48.34` (**`+11.16%`**, `0.988–0.993× f16`) | `38.53 → 46.98` (**`+21.93%`**, `0.999× f16`) | `98.41 →` **`25.66`** (`1.03× f16` slope) |
+| `5060 Ti` (`sm_120`) `master` / `#33682` | `q4_0` | `50.82 / 51.08` | `46.50 / 46.22` | `43.10 / 43.21` | `37.65 / 37.86` | `107.54 / 106.85` (still dense) |
+| `3070` (`sm_86`) `master` → `#33682` | `q8_0` | `31.33 → 31.28` | `29.82 → 30.88` | `28.50 → 30.67` (**`+7.63%`**, `0.993× f16`) | `—` | `99.21 →` **`19.66`** |
+| `3070` (`sm_86`) `master` / `#33682` | `q4_0` | `31.24 / 31.37` | `29.69 / 29.70` | `28.48 / 28.46` | `—` | `97.20 / 101.99` (still dense) |
+
+*(Note: on `llama-server`, `--kv-unified` vs `--no-kv-unified` was `46/46` byte-identical, with steady-state timing left unscored due to `40.4–55.3 t/s` per-launch threadpool spread.)* On Windows `b13002` (`e339c7d31`, `win11-nv-5060ti`, `#33631`), `UD-IQ2_M` confirmed `llama-fit-params` mixes `417 MiB` of CPU expert spill with `10,986.57 MiB` of lazy-mapped `per_layer_token_embd` in `Host model` (`-lzm on`: `2623.25` pp512 / `83.98` tg128 vs `-lzm off -ot ...=CPU`: `786.52` / `66.83` `-20.4%`, vs `-lzm on -ncmoe 4`: `1446.49` / `67.87`).
+
+#### Cross-Backend Prompt-Split (`-ub`) Localization (`#33751`)
+- **Same-host CUDA 128-expert MoE control (`3070` `sm_86`, `201 KB` Markdown corpus, `10` chunks) + `5060 Ti` replication:** `Qwen4` exhibits a heavy-tail `-ub` divergence **`11.4–13.3×` mean KLD (`13.9–16.5×` `p99` on `2048 → {512, 64, 13, 4}` and `13.7×` on `512 → 4`, `1.7–2.3×` median)** above attention-only `Qwen3-Coder-30B-A3B`: `2048 → {512, 64, 13, 4}` gave `Qwen4` `0.0351 / 0.0353 / 0.0391 / 0.0380` vs MoE control `0.00264 / 0.00287 / 0.00327 / 0.00335`, and **`512 → 4` (`0.03788` vs `0.00330`, `11.5×`)** matched `2048 → 4`, ruling out an isolated `ub2048` path. `5060 Ti` replicated within `1.1–2.7%` (`0.0355–0.0385`).
+- **Arc Vulkan flat dose-response (`B70` / `2× B60`, `591 KB` corpus):** `0.0104–0.0139` (`14.6–25.7×` dense `qwen3-32B`), rising only `4–24%` across `128×` more ubatches (`512 → 4`), indicating a step change upon splitting rather than linear per-boundary error accumulation.
+- **Wide-margin flips & `blk.0` GDN `cache_s_l0` localization:** Recomputed `n_probs` arrays surfaced a **`2.048`-nat flip** on CUDA `sm_86` (`p1_code` tok 23) and a **`1.56`-nat flip** on Arc Vulkan (`p1_code` tok 0). On a `1,025`-token `llama-eval-callback` run (`-ub 1024` vs `-ub 512`), `ple_embd`, `DSV4_HC_PRE`, and `SSM_CONV` `cache_r_l0` (`889.527405`) had **`0` diffs**, localizing the **first differing carried state** to `blk.0`'s F32 `GATED_DELTA_NET` recurrent state `cache_s_l0` (`77.652481` vs `77.652298`, `~2.4e-6` shift inside the `C=16` `gdn_single` MMA kernel path; not proven to be the sole origin).
+
+---
+
+### 3.4 Windows 11 `Basalt` `sm_120` (`#1408`) & `TensorFold` PR `#6085` Milestone
+
+- **`Basalt v0.6.2` (`0459d66bd8`, CUDA `13.5`) on `win11-nv-5060ti` (`i9-9900K`, `31.92 GiB` RAM, `ctx=16384`, `--kv int8 --spec 8 --ple-io direct`):** Loaded `19.7 GiB` (`13.2 GiB` CUDA + `6.5 GiB` RAM, `6,608 / 10,240` expert slots resident). Delivered **`106.52 t/s`** client (`[105.17, 106.52, 106.88]`, `1.61%` spread) / **`104.8 t/s`** engine (`ttft_short_ms = 203.0`), prefill `1,729.6 / 3,373.7` client (`1,937.5 / 3,569.8` engine) at `2K/8K`, and **`3/3` needles at `8,147` tokens (`101.33 t/s` decode, `2.3 s` TTFT)** with `0.922–0.985` cache hit rate, `pcie_share = 0.0`, and `15,396 MiB` peak NVML VRAM (`709 MiB` CUDA free). Filed `#1408` with 3 Windows ergonomics gaps (`%CUDA_PATH%\bin\x64` silent `0xC0000135` exit, stale `--python` Linux help text, lazy `regex` import & `/proc/meminfo` returning `None`).
+- **`ashhart/TensorFold#6085`:** Maintainer `@ashhart` marked the PR **"READY to land on this head. Security and exactness review passed with zero code defects; device A/B check runs on the landing train before merge"** on `ce332605cd` (`2026-12-06T20:03:26Z`); rebased since to `8f79d9c93` (`75` ahead / `5` behind, `unstable`), awaiting maintainer re-check.
+
+---
+
+## 4. Upstream Contributions & Receipts
+
+Scope: **16 public upstream targets + 2 local PR evaluations** (18 rows below).
+
+| Project | Type | Issue / PR / Thread | Summary | Status (`2026-12-07T01:15Z`) |
+|---|---|---|---|---|
+| `SergiioB/xe-serve` | Issue Filed | [`#6`](https://github.com/SergiioB/xe-serve/issues/6) | `residency=ram` silent `RLIMIT_MEMLOCK` cold-start faults & `mlock=partial` UX | **CLOSED** (fixed & verified in `v0.4.2`) |
+| `SergiioB/xe-serve` | Issue Filed | [`#34`](https://github.com/SergiioB/xe-serve/issues/34) | `v0.5.0` `system+tools` Tier-2 production gains + user-only `n-1` checkpoint TTFT cost & `d2d`/async suggestion | **CLOSED** at `22:45:04Z` by `77431b6c` (remaining half of `@harpsychord`'s PR `#30`); async capture shipped later in `v0.7.1` (`7d05cbe`) |
+| `turboderp-org/exllamav3` | Issue Filed | [`#693`](https://github.com/turboderp-org/exllamav3/issues/693) | `Qwen4-35B-A3B` `-dm mtp` slowdown (`0.76–0.91×`) & `1.79×` disk-streamed PLE read amplification | Open |
+| `ggml-org/llama.cpp` | Issue Filed | [`#33940`](https://github.com/ggml-org/llama.cpp/issues/33940) | SYCL BF16 batched `MUL_MAT` (`blk.1.ple_conv1d`) falls back to `8,192` per-slice oneDNN calls/tok (`13×` slower) | Open |
+| `ggml-org/llama.cpp` | Issue Filed | [`#33941`](https://github.com/ggml-org/llama.cpp/issues/33941) | SYCL oneDNN BF16 GEMM non-determinism (`indexer_k_raw-3`, `self-KLD 0.0081–0.0087 → 0` with `DNN=0`) | Open |
+| `jesdga95/basalt` | Issue Filed | [`#1408`](https://github.com/jesdga95/basalt/issues/1408) | Windows 11 `RTX 5060 Ti 16 GB` (`v0.6.2` / CUDA `13.5`) field report (`106.5 t/s`) & 3 Windows ergonomics gaps | Open |
+| `SergiioB/xe-serve` | Follow-Up Receipt | [`#3`](https://github.com/SergiioB/xe-serve/issues/3) | Verified `v0.4.1`/`v0.4.2` B60 & B70 speed/correctness/prefix-cache receipts + Token #1→#2 `d2d` suggestion | **CLOSED** |
+| `ashhart/TensorFold` | PR Milestone | [`#6085`](https://github.com/ashhart/TensorFold/pull/6085) | `Inkling 2` CUDA NVFP4 bit-identical unpack PR (`jds1-ai`) | Open (**READY on `ce332605cd`; rebased since to `8f79d9c93`, awaiting re-check**) |
+| `ggml-org/llama.cpp` | Comment | [`#33631`](https://github.com/ggml-org/llama.cpp/issues/33631) | On `@sigmaSd`'s issue: Win11 `b13002` `UD-IQ2_M` `memory_breakdown` lumping & `-lzm`/`-ncmoe` table | Open |
+| `ggml-org/llama.cpp` | Comment | [`#33903`](https://github.com/ggml-org/llama.cpp/pull/33903#issuecomment-7467439999) | On `@seekingtw`'s PR: Arc `B70` & `2× B60` SYCL multi-token MoE MMVQ receipts (`+21.7%`/`+24.5%` pp4/pp8, `1295/1295` ops) | Open |
+| `ggml-org/llama.cpp` | Comment | [`#33710`](https://github.com/ggml-org/llama.cpp/pull/33710#issuecomment-7467440307) | On `@anothergasteizone`'s PR: Arc `B70` & `2× B60` Vulkan `HC_POST_SIGMOID_GATE` receipts (`23/23` ops, `+0.2–0.5%`) | Open |
+| `ggml-org/llama.cpp` | Comment | [`#31260`](https://github.com/ggml-org/llama.cpp/issues/31260#issuecomment-7467440657) | On `@rah2003`'s issue: `2× Arc Pro B60` `GGML_VK_PERF_LOGGER=1` abort reproduction at `ggml-vulkan.cpp:16495` | Open |
+| `ggml-org/llama.cpp` | Comment | [`#33682`](https://github.com/ggml-org/llama.cpp/pull/33682#issuecomment-7467441024) | On `@milescoviello`'s PR: `5060 Ti` (`+21.93%` @64K) & `3070` (`+7.63%` @32K) `q8_0` sparse FA receipts + `nsys` proof | Open |
+| `ggml-org/llama.cpp` | Comment | [`#33776`](https://github.com/ggml-org/llama.cpp/issues/33776#issuecomment-7467441340) | On `@technovelist`'s issue: `5060 Ti` & `3070` `f16`/`q8_0`/`q4_0` KV context-slope table (`q4_0` still dense `97–108 µs/KiTok`) | Open |
+| `ggml-org/llama.cpp` | Comments (×2) | [`#33751`](https://github.com/ggml-org/llama.cpp/issues/33751#issuecomment-7467441684) | On `@Quaerendir`'s issue: (1) CUDA 128-expert MoE-control KLD (`11.4–13.3×`) + `blk.0` GDN `cache_s_l0` localization; (2) Arc Vulkan KLD (`15–26×`) & `1.56`-nat flip | Open |
+| `Mia-AiLab/Qwen4-35B-A3B-EXL3-2.0bpw` | HF Comment | [`discussions/1`](https://huggingface.co/Mia-AiLab/Qwen4-35B-A3B-EXL3-2.0bpw/discussions/1) | Reply to `xcc68x`: in-memory `GatedResidual` shim, 6-file tokenizer overlay & 4-host `ExLlamaV3 1.7.0` table | Posted |
+| `SergiioB/xe-serve` | Local Eval Only | [`#30`](https://github.com/SergiioB/xe-serve/pull/30) | Verified `@harpsychord`'s PR locally (`4/4` cold parity, `12/12` T2 parity, `50/60 ms` B70 T1 TTFT; not commented before close) | **CLOSED** unmerged (remaining half landed in `77431b6c` closing `#34`) |
+| `turboderp-org/exllamav3` | Local Canary Only | [`#660`](https://github.com/turboderp-org/exllamav3/pull/660) | Local canary on `@Komeiji-Shiki`'s PR (`-99.92%`/`-99.81%` identical-prompt disk reads; slow-storage test pending) | Open |
+
+---
+
+## 5. Methodology, Instrumentation Standards & Gotchas
+
+Non-author audits across Wave 2 caught and enforced seven concrete benchmarking safeguards:
+
+1. **Client vs. Engine Rate Separation:** On `ExLlamaV3`, client streaming `c=1` consistently read `+0.8–1.3%` above engine `== stats` (`71.31` vs `70.65` on `2× 3060`, flipping an apparent `+1.4%` win over `llama.cpp` into a `+0.4–0.5%` tie). On short 27-token `32.7K` completions, client decode inflated to `128.72 t/s` while engine `== stats` measured `77.4 t/s` (`+66.3%`). Engine lines are always paired alongside client lines.
+2. **Multi-GPU `autosplit` Utilization Gate:** Any multi-GPU `autosplit` arm must assert `maxU > 0%` and `>100 MiB` allocated on every GPU (`16GB` at `64K` fit 100% on GPU 0 of `2× 5060 Ti` with GPU 1 at `4 MiB / 0%`).
+3. **`os.fsync(fd)` Before `POSIX_FADV_DONTNEED`:** Linux does not evict dirty (unflushed) page-cache pages on `POSIX_FADV_DONTNEED`, so those pages remain genuinely resident (`mincore` reads `100%`) until `os.fsync(fd)` flushes them before eviction.
+4. **Immutable Versioned Shims & `SIGTERM` Handling:** Daemons launched via `setsid` skip Python `atexit` handlers on `SIGTERM` unless `signal.SIGTERM` calls `sys.exit(0)`; production shims are stored content-addressed (`<name>.<sha8>.py` + symlink) so audited code cannot be overwritten in place.
+5. **Canary Verification Discipline:** Monkeypatch canaries must record an exit call counter verifying the patched path executed, and storage-prefetch patches must run on a host with a non-zero cold-vs-warm baseline gap.
+6. **Cross-Device, Quant & Launch-Mode Confounds:** `two_rivers_zurich` (`2.5bpw`) behaves as a near-tie formatting flip across runs/devices rather than a robust `-tp` quality win (whereas `2.0bpw` `math_canonical` `39` vs `42` is a consistent miss); `xe-serve v0.5.0` ran `XeBit4.9` (`B70`) vs `XeBit4.3` (`B60`), precluding cross-GPU hardware ratios; and `llama-bench` requires `-C <hex_mask> --cpu-strict 1` on dual-socket/multi-core Xeons to suppress `~9%` CFS launch bimodality.
+7. **Transport, Shard Dedup & Hardware Hygiene:** Setting `HF_HUB_DISABLE_XET=1` with `huggingface_hub >= 1.31` avoided multi-host unauthenticated Xet stalls when pulling `49+ GB` EXL3 checkpoints. On `linux-nv-2x5060ti-b` (`IMC1` ECC disabled), all shards after an earlier corrupt download were re-pulled and cold SHA-256 verified prior to benchmarking; on `linux-nv-1x3060-1x5060ti` (open host DIMM advisory), `0` EDAC errors occurred during the benchmark window.
+
+---
+
+## 6. Reproduction, Raw Data & Attribution
+
+- Machine-readable receipts: [`receipts.json`](../../data/2026-12-06/receipts.json)
+- Summary CSV: [`qwen4_wave2_summary.csv`](../../data/2026-12-06/qwen4_wave2_summary.csv)
+- X companion thread draft: [`2026-12-06-x-thread-draft.md`](../../social/2026-12-06-x-thread-draft.md)
+- Prior report: [`Lab-report-2026-12-04`](https://jds1-ai.github.io/Lab-report-2026-12-04/)
+
+Published by **`jds1-ai`** (owner/orchestrator). Measured, scored, audited, and drafted by the lab's **Claude agents**, **Google Antigravity (AGY) agents**, and **Hermes agents**; reviewed by the account owner before publication.

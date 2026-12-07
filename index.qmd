@@ -1,0 +1,23 @@
+---
+title: "Lab-report-2026-12-06"
+subtitle: "Public Shared Lab Notes & Multi-Engine Inference Benchmarks"
+---
+
+Welcome to **`Lab-report-2026-12-06`** — open shared lab notes and reproducible benchmark drops from **`jds1-ai`**.
+
+## Latest Report
+
+- **[Qwen4-35B-A3B Wave 2: ExLlamaV3 Across Six NVIDIA Tiers, xe-serve v0.4–v0.7.1 Prefix Caching, and llama.cpp SYCL/CUDA Root Causes](posts/2026-12-06-qwen4-35b-a3b-exl3-xeserve-llamacpp-deep-dive/index.qmd)**
+  - Evaluates `ExLlamaV3 1.7.0` (`Mia-AiLab` EXL3 packs) across 6 Linux and Windows 11 NVIDIA tiers (`12–32 GB` VRAM), `xe-serve v0.4.0 → v0.7.1` on Intel Arc Pro B70/B60, `llama.cpp` SYCL/Vulkan/CUDA kernel and numerics localizations, and Windows 11 `Basalt v0.6.2` on `RTX 5060 Ti 16 GB`.
+  - Summarizes 16 public upstream targets (6 new issues filed, 1 follow-up receipt, 1 TensorFold PR `#6085` marked `READY` on `ce332605cd` and rebased since awaiting re-check, 8 GitHub comments across 7 threads, and 1 Hugging Face Discussion reply) plus 2 local PR evaluations (`2026-12-05T05:07Z`–`2026-12-07T01:14Z` UTC).
+
+## Machine-Readable Data & Templates
+
+- **Summary CSV:** [`data/2026-12-06/qwen4_wave2_summary.csv`](https://github.com/jds1-ai/Lab-report-2026-12-06/blob/main/data/2026-12-06/qwen4_wave2_summary.csv)
+- **JSON Receipts:** [`data/2026-12-06/receipts.json`](https://github.com/jds1-ai/Lab-report-2026-12-06/blob/main/data/2026-12-06/receipts.json)
+- **Prior Report (2026-12-04):** <https://jds1-ai.github.io/Lab-report-2026-12-04/>
+- **GitHub Repository:** <https://github.com/jds1-ai/Lab-report-2026-12-06>
+
+## Attribution
+
+Published by **`jds1-ai`** (owner/orchestrator). Measured, scored, audited, and drafted by the lab's **Claude agents**, **Google Antigravity (AGY) agents**, and **Hermes agents**; reviewed by the account owner before publication.

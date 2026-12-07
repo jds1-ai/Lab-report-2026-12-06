@@ -1,0 +1,1074 @@
+{
+  "schema_version": "1.1.0",
+  "date": "2026-12-06",
+  "runs": [
+    {
+      "date": "2026-12-06",
+      "model": {
+        "hf_repo": "Mia-AiLab/Qwen4-35B-A3B-EXL3-16GB",
+        "revision": "7bcdef51",
+        "quant": "EXL3-16GB",
+        "size_bytes": null,
+        "sha256": "d3eeba1c... (shard 1)"
+      },
+      "engine": {
+        "name": "ExLlamaV3",
+        "repo": "turboderp-org/exllamav3",
+        "commit_or_version": "1.7.0+cu128 (mia_shim a1960199)",
+        "backend": "CUDA",
+        "spec_mode": "none"
+      },
+      "hardware": {
+        "id": "linux-nv-2x5060ti-a",
+        "os": "Linux x86_64",
+        "gpus": "1x RTX 5060 Ti 16 GB (sm_120)",
+        "driver_or_runtime": "595.112.07"
+      },
+      "metrics": {
+        "decode_c1_tps": 85.36,
+        "decode_min_tps": 85.17,
+        "decode_max_tps": 85.51,
+        "decode_spread_pct": 0.4,
+        "prefill_4k_tps": 3381.8,
+        "prefill_32k_tps": 3733.8,
+        "long_decode_32k_tps": 84.88,
+        "vram_mib": 14836
+      },
+      "quality": {
+        "golden_passed": 13,
+        "golden_total": 14,
+        "unmeasured": [
+          "code_canonical"
+        ],
+        "retrieval_32k": "3/3",
+        "thinking_state": "off_verified"
+      },
+      "gate_status": "PASS",
+      "verdict": "CANDIDATE",
+      "notes": "64K INT4 KV; engine stats 84.5-84.6 tok/s; 14/14 (3453/3453 chars) greedy byte-identical to reviewed shim a73e9f58; retok drift 0.0%."
+    },
+    {
+      "date": "2026-12-06",
+      "model": {
+        "hf_repo": "Mia-AiLab/Qwen4-35B-A3B-EXL3-16GB",
+        "revision": "7bcdef51",
+        "quant": "EXL3-16GB",
+        "size_bytes": null,
+        "sha256": "d3eeba1c... (shard 1)"
+      },
+      "engine": {
+        "name": "ExLlamaV3",
+        "repo": "turboderp-org/exllamav3",
+        "commit_or_version": "1.7.0+cu128 (mia_shim a58cc588)",
+        "backend": "CUDA",
+        "spec_mode": "none (2x -tp)"
+      },
+      "hardware": {
+        "id": "linux-nv-2x5060ti-a",
+        "os": "Linux x86_64",
+        "gpus": "2x RTX 5060 Ti 16 GB (sm_120)",
+        "driver_or_runtime": "595.112.07"
+      },
+      "metrics": {
+        "decode_c1_tps": 91.39,
+        "decode_min_tps": null,
+        "decode_max_tps": null,
+        "decode_spread_pct": null,
+        "prefill_4k_tps": 2685.0,
+        "prefill_32k_tps": 2883.9,
+        "long_decode_32k_tps": 85.4,
+        "vram_mib": "8170+8652"
+      },
+      "quality": {
+        "golden_passed": 13,
+        "golden_total": 14,
+        "unmeasured": [
+          "code_canonical"
+        ],
+        "retrieval_32k": "3/3",
+        "thinking_state": "off_verified"
+      },
+      "gate_status": "PASS",
+      "verdict": "CANDIDATE",
+      "notes": "Engine c1 90.45 and engine long@32.7k 85.4 (client 89.11); -21% pp32k vs 1x; misses 92.93 llama.cpp bar by 1.54 tok/s."
+    },
+    {
+      "date": "2026-12-06",
+      "model": {
+        "hf_repo": "Mia-AiLab/Qwen4-35B-A3B-EXL3-2.5bpw",
+        "revision": "4b07b1e7",
+        "quant": "EXL3-2.5bpw",
+        "size_bytes": null,
+        "sha256": "d3eeba1c... (shard 1)"
+      },
+      "engine": {
+        "name": "ExLlamaV3",
+        "repo": "turboderp-org/exllamav3",
+        "commit_or_version": "1.7.0+cu128 (mia_shim a58cc588)",
+        "backend": "CUDA",
+        "spec_mode": "none (2x -tp)"
+      },
+      "hardware": {
+        "id": "linux-nv-2x5060ti-a",
+        "os": "Linux x86_64",
+        "gpus": "2x RTX 5060 Ti 16 GB (sm_120)",
+        "driver_or_runtime": "595.112.07"
+      },
+      "metrics": {
+        "decode_c1_tps": 91.39,
+        "decode_min_tps": null,
+        "decode_max_tps": null,
+        "decode_spread_pct": null,
+        "prefill_4k_tps": 2757.9,
+        "prefill_32k_tps": 2897.7,
+        "long_decode_32k_tps": 84.8,
+        "vram_mib": "7848+8330"
+      },
+      "quality": {
+        "golden_passed": 13,
+        "golden_total": 14,
+        "unmeasured": [
+          "code_canonical"
+        ],
+        "retrieval_32k": "3/3",
+        "thinking_state": "off_verified"
+      },
+      "gate_status": "PASS",
+      "verdict": "CANDIDATE",
+      "notes": "Engine c1 90.40; 1x 2.5bpw hit 85.48 client with 12/13 golden (two_rivers_zurich near-tie formatting flip)."
+    },
+    {
+      "date": "2026-12-06",
+      "model": {
+        "hf_repo": "Mia-AiLab/Qwen4-35B-A3B-EXL3-16GB",
+        "revision": "7bcdef51",
+        "quant": "EXL3-16GB",
+        "size_bytes": null,
+        "sha256": "d3eeba1c... (shard 1)"
+      },
+      "engine": {
+        "name": "ExLlamaV3",
+        "repo": "turboderp-org/exllamav3",
+        "commit_or_version": "1.7.0+cu128 (mia_shim a58cc588)",
+        "backend": "CUDA",
+        "spec_mode": "none (2x autosplit 64K)"
+      },
+      "hardware": {
+        "id": "linux-nv-2x5060ti-a",
+        "os": "Linux x86_64",
+        "gpus": "2x RTX 5060 Ti 16 GB (sm_120)",
+        "driver_or_runtime": "595.112.07"
+      },
+      "metrics": {
+        "decode_c1_tps": 83.5,
+        "decode_min_tps": null,
+        "decode_max_tps": null,
+        "decode_spread_pct": null,
+        "prefill_4k_tps": 3273.2,
+        "prefill_32k_tps": 3652.3,
+        "long_decode_32k_tps": 81.0,
+        "vram_mib": "14836+4"
+      },
+      "quality": {
+        "golden_passed": 13,
+        "golden_total": 14,
+        "unmeasured": [
+          "code_canonical"
+        ],
+        "retrieval_32k": "3/3",
+        "thinking_state": "off_verified"
+      },
+      "gate_status": "PASS",
+      "verdict": "DIAGNOSTIC",
+      "notes": "Collapsed 100% onto GPU 0 (GPU 1 4 MiB / 0% util); engine c1 82.65; 256K autosplit used 15490+2202 MiB with <1 GiB GPU 0 headroom."
+    },
+    {
+      "date": "2026-12-06",
+      "model": {
+        "hf_repo": "Mia-AiLab/Qwen4-35B-A3B-EXL3-3.0bpw",
+        "revision": "4a31d1e49db5238f681422d20cdde046bf132a46",
+        "quant": "EXL3-3.0bpw",
+        "size_bytes": null,
+        "sha256": "d3eeba1c... (shard 1)"
+      },
+      "engine": {
+        "name": "ExLlamaV3",
+        "repo": "turboderp-org/exllamav3",
+        "commit_or_version": "1.7.0+cu128 (mia_shim a1960199)",
+        "backend": "CUDA",
+        "spec_mode": "none (1x)"
+      },
+      "hardware": {
+        "id": "linux-nv-2x5060ti-a",
+        "os": "Linux x86_64",
+        "gpus": "1x RTX 5060 Ti 16 GB (sm_120)",
+        "driver_or_runtime": "595.112.07"
+      },
+      "metrics": {
+        "decode_c1_tps": 76.77,
+        "decode_min_tps": null,
+        "decode_max_tps": null,
+        "decode_spread_pct": null,
+        "prefill_4k_tps": null,
+        "prefill_32k_tps": null,
+        "long_decode_32k_tps": null,
+        "vram_mib": 15798
+      },
+      "quality": {
+        "golden_passed": 13,
+        "golden_total": 14,
+        "unmeasured": [
+          "code_canonical"
+        ],
+        "retrieval_32k": "0/3 (OOM at 1387 prompt tokens)",
+        "thinking_state": "off_verified"
+      },
+      "gate_status": "INVALID",
+      "verdict": "DISQUALIFIED_CAPACITY",
+      "notes": "Engine c1 76.05; peak 15840 MiB; OOM at 1387 prompt tokens on two attempts; 256K load OOM at 15.39 GiB; golden ran post-OOM on Attempt 2."
+    },
+    {
+      "date": "2026-12-06",
+      "model": {
+        "hf_repo": "Mia-AiLab/Qwen4-35B-A3B-EXL3-2.0bpw",
+        "revision": "6d9443886679227410c938d8654bedc0a6cfd12c",
+        "quant": "EXL3-2.0bpw",
+        "size_bytes": 53214707652,
+        "sha256": "ae0ead73... (shard 10)"
+      },
+      "engine": {
+        "name": "ExLlamaV3",
+        "repo": "turboderp-org/exllamav3",
+        "commit_or_version": "1.7.0+cu128 (mia_shim a58cc588)",
+        "backend": "CUDA",
+        "spec_mode": "mtp (cold PLE 0.0% mincore)"
+      },
+      "hardware": {
+        "id": "linux-nv-2x5060ti-a",
+        "os": "Linux x86_64",
+        "gpus": "1x RTX 5060 Ti 16 GB (sm_120)",
+        "driver_or_runtime": "595.112.07"
+      },
+      "metrics": {
+        "decode_c1_tps": 77.09,
+        "decode_min_tps": 67.25,
+        "decode_max_tps": 90.32,
+        "decode_spread_pct": null,
+        "prefill_4k_tps": null,
+        "prefill_32k_tps": null,
+        "long_decode_32k_tps": null,
+        "vram_mib": 11704
+      },
+      "quality": {
+        "golden_passed": null,
+        "golden_total": null,
+        "unmeasured": [],
+        "retrieval_32k": "3/3",
+        "thinking_state": "unmeasured"
+      },
+      "gate_status": "UNMEASURED",
+      "verdict": "NET_LOSS",
+      "notes": "4x512 tok canary vs 84.83 cold plain (0.909x); exllamav3#693; greedy diverges char 33; PR#660 cut replay reads -99.92% plain / -99.81% MTP."
+    },
+    {
+      "date": "2026-12-06",
+      "model": {
+        "hf_repo": "Mia-AiLab/Qwen4-35B-A3B-EXL3-16GB",
+        "revision": "7bcdef51",
+        "quant": "EXL3-16GB",
+        "size_bytes": null,
+        "sha256": "d3eeba1c... (shard 1)"
+      },
+      "engine": {
+        "name": "ExLlamaV3",
+        "repo": "turboderp-org/exllamav3",
+        "commit_or_version": "1.7.0+cu128 (mia_shim a1960199)",
+        "backend": "CUDA",
+        "spec_mode": "none (1x)"
+      },
+      "hardware": {
+        "id": "linux-nv-2x5060ti-b",
+        "os": "Linux x86_64",
+        "gpus": "1x RTX 5060 Ti 16 GB (sm_120)",
+        "driver_or_runtime": "595.112.07"
+      },
+      "metrics": {
+        "decode_c1_tps": 83.03,
+        "decode_min_tps": 82.86,
+        "decode_max_tps": 83.19,
+        "decode_spread_pct": 0.4,
+        "prefill_4k_tps": 3269.1,
+        "prefill_32k_tps": 3679.1,
+        "long_decode_32k_tps": 80.7,
+        "vram_mib": 14838
+      },
+      "quality": {
+        "golden_passed": 13,
+        "golden_total": 14,
+        "unmeasured": [
+          "code_canonical"
+        ],
+        "retrieval_32k": "3/3",
+        "thinking_state": "off_verified"
+      },
+      "gate_status": "PASS",
+      "verdict": "CANDIDATE",
+      "notes": "Xeon 8173M 45 GiB RAM; engine c1 82.20 flat across mincore 68.7->23.7% at 718 IOPS; 2x -tp hit 90.63 client / 89.45 engine."
+    },
+    {
+      "date": "2026-12-06",
+      "model": {
+        "hf_repo": "Mia-AiLab/Qwen4-35B-A3B-EXL3-2.0bpw",
+        "revision": "6d9443886679227410c938d8654bedc0a6cfd12c",
+        "quant": "EXL3-2.0bpw",
+        "size_bytes": 53214707652,
+        "sha256": "ae0ead73... (shard 10)"
+      },
+      "engine": {
+        "name": "ExLlamaV3",
+        "repo": "turboderp-org/exllamav3",
+        "commit_or_version": "1.7.0+cu128 (mia_shim a1960199)",
+        "backend": "CUDA",
+        "spec_mode": "none (1x)"
+      },
+      "hardware": {
+        "id": "linux-nv-2x3060",
+        "os": "Linux x86_64",
+        "gpus": "1x RTX 3060 12 GB (sm_86)",
+        "driver_or_runtime": "595.112.07"
+      },
+      "metrics": {
+        "decode_c1_tps": 66.56,
+        "decode_min_tps": null,
+        "decode_max_tps": null,
+        "decode_spread_pct": null,
+        "prefill_4k_tps": 2034.6,
+        "prefill_32k_tps": 2096.9,
+        "long_decode_32k_tps": 64.1,
+        "vram_mib": 11656
+      },
+      "quality": {
+        "golden_passed": 11,
+        "golden_total": 14,
+        "unmeasured": [
+          "code_canonical"
+        ],
+        "retrieval_32k": "3/3",
+        "thinking_state": "off_verified"
+      },
+      "gate_status": "FAIL",
+      "verdict": "DIAGNOSTIC",
+      "notes": "Engine c1 66.05; 64K INT4 KV; mincore 91.3->91.5%; fails math_canonical (39 vs 42) and two_rivers_zurich."
+    },
+    {
+      "date": "2026-12-06",
+      "model": {
+        "hf_repo": "Mia-AiLab/Qwen4-35B-A3B-EXL3-16GB",
+        "revision": "7bcdef51",
+        "quant": "EXL3-16GB",
+        "size_bytes": null,
+        "sha256": "d3eeba1c... (shard 1)"
+      },
+      "engine": {
+        "name": "ExLlamaV3",
+        "repo": "turboderp-org/exllamav3",
+        "commit_or_version": "1.7.0+cu128 (mia_shim a1960199)",
+        "backend": "CUDA",
+        "spec_mode": "none (2x -tp)"
+      },
+      "hardware": {
+        "id": "linux-nv-2x3060",
+        "os": "Linux x86_64",
+        "gpus": "2x RTX 3060 12 GB (sm_86)",
+        "driver_or_runtime": "595.112.07"
+      },
+      "metrics": {
+        "decode_c1_tps": 71.31,
+        "decode_min_tps": null,
+        "decode_max_tps": null,
+        "decode_spread_pct": null,
+        "prefill_4k_tps": 1995.6,
+        "prefill_32k_tps": 2038.1,
+        "long_decode_32k_tps": 68.8,
+        "vram_mib": "7914+8030"
+      },
+      "quality": {
+        "golden_passed": 13,
+        "golden_total": 14,
+        "unmeasured": [
+          "code_canonical"
+        ],
+        "retrieval_32k": "3/3",
+        "thinking_state": "off_verified"
+      },
+      "gate_status": "PASS",
+      "verdict": "CANDIDATE",
+      "notes": "Engine c1 70.65 ties live llama.cpp Q4_K_M (70.28/70.38); wins long@32.7k by +6.0% (68.8 vs 64.93); frees ~4 GiB/card."
+    },
+    {
+      "date": "2026-12-06",
+      "model": {
+        "hf_repo": "Mia-AiLab/Qwen4-35B-A3B-EXL3-16GB",
+        "revision": "7bcdef51",
+        "quant": "EXL3-16GB",
+        "size_bytes": null,
+        "sha256": "d3eeba1c... (shard 1)"
+      },
+      "engine": {
+        "name": "ExLlamaV3",
+        "repo": "turboderp-org/exllamav3",
+        "commit_or_version": "1.7.0+cu128 (mia_shim a1960199)",
+        "backend": "CUDA",
+        "spec_mode": "none (mixed -tp -gs 11.2,15.0)"
+      },
+      "hardware": {
+        "id": "linux-nv-1x3060-1x5060ti",
+        "os": "Linux x86_64",
+        "gpus": "1x RTX 3060 12 GB (sm_86) + 1x RTX 5060 Ti 16 GB (sm_120)",
+        "driver_or_runtime": "595.112.07"
+      },
+      "metrics": {
+        "decode_c1_tps": 83.83,
+        "decode_min_tps": null,
+        "decode_max_tps": null,
+        "decode_spread_pct": null,
+        "prefill_4k_tps": 2347.9,
+        "prefill_32k_tps": 2471.6,
+        "long_decode_32k_tps": 80.7,
+        "vram_mib": "6654+9280"
+      },
+      "quality": {
+        "golden_passed": 13,
+        "golden_total": 14,
+        "unmeasured": [
+          "code_canonical"
+        ],
+        "retrieval_32k": "3/3",
+        "thinking_state": "off_verified"
+      },
+      "gate_status": "PASS",
+      "verdict": "NET_WIN",
+      "notes": "0.998x 1x 5060 Ti (84.04); +21.5% decode and +6% pp32k vs mixed autosplit (68.97); engine c1 82.95; 0 Xid."
+    },
+    {
+      "date": "2026-12-06",
+      "model": {
+        "hf_repo": "Mia-AiLab/Qwen4-35B-A3B-EXL3-2.0bpw",
+        "revision": "6d9443886679227410c938d8654bedc0a6cfd12c",
+        "quant": "EXL3-2.0bpw",
+        "size_bytes": 53214707652,
+        "sha256": "ae0ead73... (shard 10)"
+      },
+      "engine": {
+        "name": "ExLlamaV3",
+        "repo": "turboderp-org/exllamav3",
+        "commit_or_version": "1.7.0+cu128 (mia_shim a73e9f58)",
+        "backend": "CUDA",
+        "spec_mode": "none (1x SATA PLE)"
+      },
+      "hardware": {
+        "id": "linux-nv-1x3060-sata",
+        "os": "Linux x86_64",
+        "gpus": "1x RTX 3060 12 GB (sm_86)",
+        "driver_or_runtime": "580.196.07"
+      },
+      "metrics": {
+        "decode_c1_tps": 61.85,
+        "decode_min_tps": 60.9,
+        "decode_max_tps": 62.78,
+        "decode_spread_pct": 3.04,
+        "prefill_4k_tps": 1068.4,
+        "prefill_32k_tps": 1811.8,
+        "long_decode_32k_tps": 63.1,
+        "vram_mib": 11656
+      },
+      "quality": {
+        "golden_passed": null,
+        "golden_total": null,
+        "unmeasured": [],
+        "retrieval_32k": "3/3",
+        "thinking_state": "unmeasured"
+      },
+      "gate_status": "UNMEASURED",
+      "verdict": "DIAGNOSTIC",
+      "notes": "i7-4790K 31 GiB DDR3 SATA SSD; 3.06-3.34 GiB RSS; 783.5 med IOPS decode; retok drift 0.195%; no golden suite (probes: tool PASS, math_exact PASS, zurich FAIL [Limmat/Aare]; is_prime probe string-check bug)."
+    },
+    {
+      "date": "2026-12-06",
+      "model": {
+        "hf_repo": "Mia-AiLab/Qwen4-35B-A3B-EXL3-2.0bpw",
+        "revision": "6d9443886679227410c938d8654bedc0a6cfd12c",
+        "quant": "EXL3-2.0bpw",
+        "size_bytes": 53214707652,
+        "sha256": "ae0ead73... (shard 10)"
+      },
+      "engine": {
+        "name": "ExLlamaV3",
+        "repo": "turboderp-org/exllamav3",
+        "commit_or_version": "1.7.0+cu128 (mia_shim)",
+        "backend": "CUDA",
+        "spec_mode": "none (1x WDDM 32K)"
+      },
+      "hardware": {
+        "id": "win11-nv-4070tis",
+        "os": "Windows 11",
+        "gpus": "1x RTX 4070 Ti SUPER 16 GB (sm_89)",
+        "driver_or_runtime": "610.88"
+      },
+      "metrics": {
+        "decode_c1_tps": 89.2,
+        "decode_min_tps": 87.4,
+        "decode_max_tps": 89.9,
+        "decode_spread_pct": null,
+        "prefill_4k_tps": null,
+        "prefill_32k_tps": null,
+        "long_decode_32k_tps": null,
+        "vram_mib": 13066
+      },
+      "quality": {
+        "golden_passed": null,
+        "golden_total": null,
+        "unmeasured": [],
+        "retrieval_32k": null,
+        "thinking_state": "unmeasured"
+      },
+      "gate_status": "UNMEASURED",
+      "verdict": "DIAGNOSTIC",
+      "notes": "No golden suite; code 89.2 / chat 89.0; 2.5bpw 87.2/87.7 (15944 MiB); 16GB 87.3/87.0 (15505 MiB single_gpu); 2.5bpw+mtp chat 72.6 (0.83x) with 1.79x NVMe reads; math_42 probe slipped on all 4 blocks."
+    },
+    {
+      "date": "2026-12-06",
+      "model": {
+        "hf_repo": "kaushikvira/Qwen4-35B-A3B-nvfp4-basalt",
+        "revision": "main",
+        "quant": "NVFP4",
+        "size_bytes": 45371275429,
+        "sha256": null
+      },
+      "engine": {
+        "name": "Basalt",
+        "repo": "jesdga95/basalt",
+        "commit_or_version": "main 0459d66bd8 (v0.6.2)",
+        "backend": "CUDA 13.5",
+        "spec_mode": "--spec 8 (ctx 16384)"
+      },
+      "hardware": {
+        "id": "win11-nv-5060ti",
+        "os": "Windows 11 26300",
+        "gpus": "1x RTX 5060 Ti 16 GB (sm_120)",
+        "driver_or_runtime": "621.01"
+      },
+      "metrics": {
+        "decode_c1_tps": 106.52,
+        "decode_min_tps": 105.17,
+        "decode_max_tps": 106.88,
+        "decode_spread_pct": 1.61,
+        "prefill_4k_tps": null,
+        "prefill_32k_tps": null,
+        "long_decode_32k_tps": 101.33,
+        "vram_mib": 15396
+      },
+      "quality": {
+        "golden_passed": null,
+        "golden_total": null,
+        "unmeasured": [],
+        "retrieval_32k": "3/3 (@8K, 8147 tok)",
+        "thinking_state": "unmeasured"
+      },
+      "gate_status": "UNMEASURED",
+      "verdict": "DIAGNOSTIC",
+      "notes": "No golden suite; basalt#1408; CUDA 13.5; engine 104.8 tok/s; pp 2K/8K 1729.6/3373.7 client (1937.5/3569.8 engine); cache hit 0.922-0.985; pcie_share 0.0; needles ran at 8K."
+    },
+    {
+      "date": "2026-12-05",
+      "model": {
+        "hf_repo": "local/xe-serve-XeBit4",
+        "revision": "v0.4.2",
+        "quant": "XeBit4",
+        "size_bytes": null,
+        "sha256": null
+      },
+      "engine": {
+        "name": "xe-serve",
+        "repo": "SergiioB/xe-serve",
+        "commit_or_version": "v0.4.2 (39966aa4b)",
+        "backend": "Level Zero / XMX",
+        "spec_mode": "TP=2 + DFlash-2"
+      },
+      "hardware": {
+        "id": "linux-arc-2xb70",
+        "os": "Linux x86_64",
+        "gpus": "2x Intel Arc Pro B70 32 GB (bmg_g31)",
+        "driver_or_runtime": "compute-runtime 26.40.40196.15"
+      },
+      "metrics": {
+        "decode_c1_tps": 285.79,
+        "decode_min_tps": null,
+        "decode_max_tps": null,
+        "decode_spread_pct": null,
+        "prefill_4k_tps": null,
+        "prefill_32k_tps": null,
+        "long_decode_32k_tps": null,
+        "vram_mib": null
+      },
+      "quality": {
+        "golden_passed": 13,
+        "golden_total": 14,
+        "unmeasured": [
+          "code_canonical"
+        ],
+        "retrieval_32k": "3/3",
+        "thinking_state": "on_default"
+      },
+      "gate_status": "PASS",
+      "verdict": "NET_WIN",
+      "notes": "Thinking ON (engine default; raw 12/14 + standing apostrophe rescore on safety_boundary). Engine 289.56; 1c k0 147.34 (149.1 eng), 1c dflash 241.32; Tier-1/Tier-2 32K TTFT 58.2/107.8 ms (104.9x/56.6x); #6 B70 VmLck 15.64 GiB verified."
+    },
+    {
+      "date": "2026-12-06",
+      "model": {
+        "hf_repo": "local/xe-serve-XeBit4.9",
+        "revision": "v0.5.0",
+        "quant": "XeBit4.9",
+        "size_bytes": null,
+        "sha256": null
+      },
+      "engine": {
+        "name": "xe-serve",
+        "repo": "SergiioB/xe-serve",
+        "commit_or_version": "v0.5.0 (3b5c212e)",
+        "backend": "Level Zero / XMX",
+        "spec_mode": "TP=2 + DFlash-2"
+      },
+      "hardware": {
+        "id": "linux-arc-2xb70",
+        "os": "Linux x86_64",
+        "gpus": "2x Intel Arc Pro B70 32 GB (bmg_g31)",
+        "driver_or_runtime": "compute-runtime 26.40.40196.15"
+      },
+      "metrics": {
+        "decode_c1_tps": 238.3,
+        "decode_min_tps": null,
+        "decode_max_tps": null,
+        "decode_spread_pct": null,
+        "prefill_4k_tps": 6244.0,
+        "prefill_32k_tps": 4816.0,
+        "long_decode_32k_tps": null,
+        "vram_mib": null
+      },
+      "quality": {
+        "golden_passed": 13,
+        "golden_total": 14,
+        "unmeasured": [
+          "code_canonical"
+        ],
+        "retrieval_32k": "3/3",
+        "thinking_state": "off_verified"
+      },
+      "gate_status": "PASS",
+      "verdict": "CANDIDATE",
+      "notes": "Cross-pack -16.1% vs same-window v0.4.2 (284.0). 1c plain 123.0 (pp 6244/4816 cache on), 1c DFlash 184.8, TP=2 plain 152.8; 15-34% faster multi-turn agent sessions (81.1-84.8% cache_read); #34 closed by 77431b6c (@harpsychord PR #30), async capture shipped in v0.7.1 (7d05cbe)."
+    },
+    {
+      "date": "2026-12-06",
+      "model": {
+        "hf_repo": "local/xe-serve-XeBit4.3",
+        "revision": "v0.5.0",
+        "quant": "XeBit4.3",
+        "size_bytes": null,
+        "sha256": null
+      },
+      "engine": {
+        "name": "xe-serve",
+        "repo": "SergiioB/xe-serve",
+        "commit_or_version": "v0.5.0 (3b5c212e)",
+        "backend": "Level Zero / XMX",
+        "spec_mode": "TP=2 + DFlash-2"
+      },
+      "hardware": {
+        "id": "linux-arc-2xb60",
+        "os": "Linux x86_64",
+        "gpus": "2x Intel Arc Pro B60 24 GB (bmg_g21)",
+        "driver_or_runtime": "compute-runtime 26.40.40196.15"
+      },
+      "metrics": {
+        "decode_c1_tps": 201.8,
+        "decode_min_tps": null,
+        "decode_max_tps": null,
+        "decode_spread_pct": null,
+        "prefill_4k_tps": 3933.0,
+        "prefill_32k_tps": 2823.0,
+        "long_decode_32k_tps": null,
+        "vram_mib": null
+      },
+      "quality": {
+        "golden_passed": 13,
+        "golden_total": 14,
+        "unmeasured": [
+          "code_canonical"
+        ],
+        "retrieval_32k": "3/3",
+        "thinking_state": "off_verified"
+      },
+      "gate_status": "PASS",
+      "verdict": "CANDIDATE",
+      "notes": "Cross-pack -7.3% vs same-window v0.4.2 (217.6). 1c plain 93.4 (pp 3933/2823 cache on), 1c DFlash 157.3, TP=2 plain 114.2; live tool sessions 83.3% cached; different tier (XeBit4.3) vs B70 (XeBit4.9); #34 closed by 77431b6c (@harpsychord PR #30), async capture shipped in v0.7.1 (7d05cbe)."
+    },
+    {
+      "date": "2026-12-06",
+      "model": {
+        "hf_repo": "ggml-org/Qwen4-35B-A3B-GGUF",
+        "revision": "139730111990ae9f6dee8c4660d15a3b7a127c95",
+        "quant": "Q4_K_M",
+        "size_bytes": 36007915136,
+        "sha256": "064e8f1ca0dd253ca8e6ee0120824aec43c005163654e69f7f770bf640197dea"
+      },
+      "engine": {
+        "name": "llama.cpp",
+        "repo": "ggml-org/llama.cpp",
+        "commit_or_version": "master 8e821c7292c9",
+        "backend": "SYCL (oneAPI 2026.1)",
+        "spec_mode": "none (DNN=1 vs DNN=0)"
+      },
+      "hardware": {
+        "id": "linux-arc-2xb70",
+        "os": "Linux x86_64",
+        "gpus": "1x Intel Arc Pro B70 32 GB (bmg_g31)",
+        "driver_or_runtime": "compute-runtime 26.40.40196.15"
+      },
+      "metrics": {
+        "decode_c1_tps": 4.85,
+        "decode_min_tps": 4.78,
+        "decode_max_tps": 4.92,
+        "decode_spread_pct": null,
+        "prefill_4k_tps": null,
+        "prefill_32k_tps": null,
+        "long_decode_32k_tps": null,
+        "vram_mib": null
+      },
+      "quality": {
+        "golden_passed": null,
+        "golden_total": null,
+        "unmeasured": [],
+        "retrieval_32k": null,
+        "thinking_state": "unmeasured"
+      },
+      "gate_status": "FAIL",
+      "verdict": "DIAGNOSTIC",
+      "notes": "#33940: blk.1.ple_conv1d BF16 emits 8192 oneDNN calls/tok (DNN=0 -> 10.40/10.57 vs UD-Q4_K_XL 64.5/66.0); #33941: self-KLD 0.0081 -> 0.000000 with DNN=0."
+    },
+    {
+      "date": "2026-12-06",
+      "model": {
+        "hf_repo": "ggml-org/Qwen4-35B-A3B-GGUF",
+        "revision": "139730111990ae9f6dee8c4660d15a3b7a127c95",
+        "quant": "Q4_K_M",
+        "size_bytes": 36007915136,
+        "sha256": "064e8f1ca0dd253ca8e6ee0120824aec43c005163654e69f7f770bf640197dea"
+      },
+      "engine": {
+        "name": "llama.cpp",
+        "repo": "ggml-org/llama.cpp",
+        "commit_or_version": "master 8e821c7292c9 + PR #33682 (f61908ce)",
+        "backend": "CUDA 13.3",
+        "spec_mode": "none (q8_0 KV @64K)"
+      },
+      "hardware": {
+        "id": "linux-nv-2x5060ti-a",
+        "os": "Linux x86_64",
+        "gpus": "1x RTX 5060 Ti 16 GB (sm_120)",
+        "driver_or_runtime": "595.112.07"
+      },
+      "metrics": {
+        "decode_c1_tps": 46.98,
+        "decode_min_tps": null,
+        "decode_max_tps": null,
+        "decode_spread_pct": null,
+        "prefill_4k_tps": null,
+        "prefill_32k_tps": null,
+        "long_decode_32k_tps": null,
+        "vram_mib": 13072
+      },
+      "quality": {
+        "golden_passed": 13,
+        "golden_total": 14,
+        "unmeasured": [
+          "code_canonical"
+        ],
+        "retrieval_32k": null,
+        "thinking_state": "off_verified"
+      },
+      "gate_status": "PASS",
+      "verdict": "NET_WIN",
+      "notes": "18/40 MoE layers GPU; +21.93% vs master 38.53 at 64K (+11.16% at 32K 48.34 vs 43.49); q8_0/f16 0.988-0.993 at 32K, 0.999 at 64K; slope 98.41->25.66 vs f16 24.97 (1.03x); -1308 MiB @128K; 4646/4646 FLASH_ATTN_EXT ops."
+    },
+    {
+      "date": "2026-12-06",
+      "model": {
+        "hf_repo": "ggml-org/Qwen4-35B-A3B-GGUF",
+        "revision": "139730111990ae9f6dee8c4660d15a3b7a127c95",
+        "quant": "Q4_K_M",
+        "size_bytes": 36007915136,
+        "sha256": "064e8f1ca0dd253ca8e6ee0120824aec43c005163654e69f7f770bf640197dea"
+      },
+      "engine": {
+        "name": "llama.cpp",
+        "repo": "ggml-org/llama.cpp",
+        "commit_or_version": "master 8e821c7292c9 + PR #33682 (f61908ce)",
+        "backend": "CUDA 12.0",
+        "spec_mode": "none (q8_0 KV @32K)"
+      },
+      "hardware": {
+        "id": "linux-nv-3070",
+        "os": "Linux x86_64",
+        "gpus": "1x RTX 3070 8 GiB (sm_86)",
+        "driver_or_runtime": "595.112.07"
+      },
+      "metrics": {
+        "decode_c1_tps": 30.67,
+        "decode_min_tps": null,
+        "decode_max_tps": null,
+        "decode_spread_pct": null,
+        "prefill_4k_tps": null,
+        "prefill_32k_tps": null,
+        "long_decode_32k_tps": null,
+        "vram_mib": 6116
+      },
+      "quality": {
+        "golden_passed": null,
+        "golden_total": null,
+        "unmeasured": [],
+        "retrieval_32k": null,
+        "thinking_state": "unmeasured"
+      },
+      "gate_status": "PASS",
+      "verdict": "NET_WIN",
+      "notes": "5/40 MoE layers GPU; +7.63% vs master 28.50 at 32K; slope 99.21->19.66 us/KiTok (matches f16 30.88); -740 MiB @64K; q4_0 stays dense (28.46); 4646/4646 FLASH_ATTN_EXT ops."
+    },
+    {
+      "date": "2026-12-06",
+      "model": {
+        "hf_repo": "unsloth/Qwen4-35B-A3B-GGUF",
+        "revision": "UD-IQ2_M",
+        "quant": "UD-IQ2_M",
+        "size_bytes": 26612994336,
+        "sha256": null
+      },
+      "engine": {
+        "name": "llama.cpp",
+        "repo": "ggml-org/llama.cpp",
+        "commit_or_version": "b13002 (e339c7d31)",
+        "backend": "CUDA 13.5",
+        "spec_mode": "none (-lzm on)"
+      },
+      "hardware": {
+        "id": "win11-nv-5060ti",
+        "os": "Windows 11",
+        "gpus": "1x RTX 5060 Ti 16 GB (sm_120)",
+        "driver_or_runtime": "621.01"
+      },
+      "metrics": {
+        "decode_c1_tps": 83.98,
+        "decode_min_tps": null,
+        "decode_max_tps": null,
+        "decode_spread_pct": null,
+        "prefill_4k_tps": null,
+        "prefill_32k_tps": null,
+        "long_decode_32k_tps": null,
+        "vram_mib": 15541
+      },
+      "quality": {
+        "golden_passed": null,
+        "golden_total": null,
+        "unmeasured": [],
+        "retrieval_32k": null,
+        "thinking_state": "unmeasured"
+      },
+      "gate_status": "UNMEASURED",
+      "verdict": "CONTROL",
+      "notes": "#33631: 15092736096 B core + 11520258240 B PLE; pp512 2623.25 / pp2048 2645.80; -lzm off -ot=CPU dropped to 786.52 pp512 / 66.83 tg128 (-20.4%)."
+    }
+  ],
+  "upstream_contributions": [
+    {
+      "project": "SergiioB/xe-serve",
+      "type": "Issue Filed",
+      "ref": "#6",
+      "url": "https://github.com/SergiioB/xe-serve/issues/6",
+      "summary": "residency=ram silent RLIMIT_MEMLOCK cold-start faults & mlock=partial warning UX",
+      "status": "Closed (fixed and verified in v0.4.2)",
+      "target_author": "jds1-ai",
+      "posted_by": "jds1-ai"
+    },
+    {
+      "project": "SergiioB/xe-serve",
+      "type": "Issue Filed",
+      "ref": "#34",
+      "url": "https://github.com/SergiioB/xe-serve/issues/34",
+      "summary": "v0.5.0 system+tools Tier-2 production gains + user-only n-1 checkpoint TTFT cost & d2d/async suggestion",
+      "status": "Closed at 22:45:04Z by 77431b6c (remaining half of @harpsychord PR #30); async capture shipped later in v0.7.1 (7d05cbe)",
+      "target_author": "jds1-ai",
+      "posted_by": "jds1-ai"
+    },
+    {
+      "project": "turboderp-org/exllamav3",
+      "type": "Issue Filed",
+      "ref": "#693",
+      "url": "https://github.com/turboderp-org/exllamav3/issues/693",
+      "summary": "Qwen4-35B-A3B -dm mtp slowdown (0.76-0.91x) & 1.79x disk-streamed PLE read amplification",
+      "status": "Open",
+      "target_author": "jds1-ai",
+      "posted_by": "jds1-ai"
+    },
+    {
+      "project": "ggml-org/llama.cpp",
+      "type": "Issue Filed",
+      "ref": "#33940",
+      "url": "https://github.com/ggml-org/llama.cpp/issues/33940",
+      "summary": "SYCL BF16 batched MUL_MAT (blk.1.ple_conv1d) falls back to 8192 per-slice oneDNN calls/tok (13x slower)",
+      "status": "Open",
+      "target_author": "jds1-ai",
+      "posted_by": "jds1-ai"
+    },
+    {
+      "project": "ggml-org/llama.cpp",
+      "type": "Issue Filed",
+      "ref": "#33941",
+      "url": "https://github.com/ggml-org/llama.cpp/issues/33941",
+      "summary": "SYCL oneDNN BF16 GEMM non-determinism (indexer_k_raw-3, self-KLD 0.0081-0.0087 -> 0 with DNN=0)",
+      "status": "Open",
+      "target_author": "jds1-ai",
+      "posted_by": "jds1-ai"
+    },
+    {
+      "project": "jesdga95/basalt",
+      "type": "Issue Filed",
+      "ref": "#1408",
+      "url": "https://github.com/jesdga95/basalt/issues/1408",
+      "summary": "Windows 11 RTX 5060 Ti 16 GB (v0.6.2 / CUDA 13.5) field report (106.5 tok/s) & 3 Windows ergonomics gaps",
+      "status": "Open",
+      "target_author": "jds1-ai",
+      "posted_by": "jds1-ai"
+    },
+    {
+      "project": "SergiioB/xe-serve",
+      "type": "Follow-Up Receipt",
+      "ref": "#3",
+      "url": "https://github.com/SergiioB/xe-serve/issues/3",
+      "summary": "Verified v0.4.1/v0.4.2 B60 & B70 speed, correctness, and prefix-cache receipts",
+      "status": "Closed",
+      "target_author": "jds1-ai",
+      "posted_by": "jds1-ai"
+    },
+    {
+      "project": "ashhart/TensorFold",
+      "type": "PR Milestone",
+      "ref": "#6085",
+      "url": "https://github.com/ashhart/TensorFold/pull/6085",
+      "summary": "Inkling 2 CUDA NVFP4 bit-identical unpack PR",
+      "status": "Open (READY on ce332605cd; rebased since to 8f79d9c93, awaiting re-check)",
+      "target_author": "jds1-ai",
+      "posted_by": "jds1-ai"
+    },
+    {
+      "project": "ggml-org/llama.cpp",
+      "type": "Comment",
+      "ref": "#33631",
+      "url": "https://github.com/ggml-org/llama.cpp/issues/33631",
+      "summary": "Win11 b13002 UD-IQ2_M memory_breakdown lumping & -lzm/-ncmoe receipts",
+      "status": "Open",
+      "target_author": "sigmaSd",
+      "posted_by": "jds1-ai"
+    },
+    {
+      "project": "ggml-org/llama.cpp",
+      "type": "Comment",
+      "ref": "#33903",
+      "url": "https://github.com/ggml-org/llama.cpp/pull/33903#issuecomment-7467439999",
+      "summary": "Arc B70 & 2x B60 SYCL multi-token MoE MMVQ receipts (+21.7%/+24.5% pp4/pp8, 1295/1295 ops)",
+      "status": "Open",
+      "target_author": "seekingtw",
+      "posted_by": "jds1-ai"
+    },
+    {
+      "project": "ggml-org/llama.cpp",
+      "type": "Comment",
+      "ref": "#33710",
+      "url": "https://github.com/ggml-org/llama.cpp/pull/33710#issuecomment-7467440307",
+      "summary": "Arc B70 & 2x B60 Vulkan HC_POST_SIGMOID_GATE fusion receipts (23/23 ops, +0.2-0.5%)",
+      "status": "Open",
+      "target_author": "anothergasteizone",
+      "posted_by": "jds1-ai"
+    },
+    {
+      "project": "ggml-org/llama.cpp",
+      "type": "Comment",
+      "ref": "#31260",
+      "url": "https://github.com/ggml-org/llama.cpp/issues/31260#issuecomment-7467440657",
+      "summary": "2x Arc Pro B60 GGML_VK_PERF_LOGGER=1 abort reproduction at ggml-vulkan.cpp:16495",
+      "status": "Open",
+      "target_author": "rah2003",
+      "posted_by": "jds1-ai"
+    },
+    {
+      "project": "ggml-org/llama.cpp",
+      "type": "Comment",
+      "ref": "#33682",
+      "url": "https://github.com/ggml-org/llama.cpp/pull/33682#issuecomment-7467441024",
+      "summary": "RTX 5060 Ti (+21.93% @64K) & RTX 3070 (+7.63% @32K) q8_0 sparse FA receipts + nsys proof",
+      "status": "Open",
+      "target_author": "milescoviello",
+      "posted_by": "jds1-ai"
+    },
+    {
+      "project": "ggml-org/llama.cpp",
+      "type": "Comment",
+      "ref": "#33776",
+      "url": "https://github.com/ggml-org/llama.cpp/issues/33776#issuecomment-7467441340",
+      "summary": "RTX 5060 Ti & RTX 3070 f16/q8_0/q4_0 KV context-slope table (q4_0 still dense 97-108 us/KiTok)",
+      "status": "Open",
+      "target_author": "technovelist",
+      "posted_by": "jds1-ai"
+    },
+    {
+      "project": "ggml-org/llama.cpp",
+      "type": "Comments (x2)",
+      "ref": "#33751",
+      "url": "https://github.com/ggml-org/llama.cpp/issues/33751#issuecomment-7467441684",
+      "summary": "CUDA 128-expert MoE-control KLD (11.4-13.3x) + blk.0 GDN cache_s_l0 localization, plus Arc Vulkan KLD & 1.56-nat flip",
+      "status": "Open",
+      "target_author": "Quaerendir",
+      "posted_by": "jds1-ai"
+    },
+    {
+      "project": "Mia-AiLab/Qwen4-35B-A3B-EXL3-2.0bpw",
+      "type": "HF Comment",
+      "ref": "discussions/1",
+      "url": "https://huggingface.co/Mia-AiLab/Qwen4-35B-A3B-EXL3-2.0bpw/discussions/1",
+      "summary": "In-memory GatedResidual EXL3 shim, 6-file tokenizer overlay & 4-host ExLlamaV3 1.7.0 table",
+      "status": "Posted",
+      "target_author": "xcc68x",
+      "posted_by": "jds1-ai"
+    },
+    {
+      "project": "SergiioB/xe-serve",
+      "type": "Local Eval Only",
+      "ref": "#30",
+      "url": "https://github.com/SergiioB/xe-serve/pull/30",
+      "summary": "Local verification: 4/4 cold parity, 12/12 Tier-2 parity, 50/60 ms B70 T1 TTFT",
+      "status": "Closed unmerged (evaluated locally; remaining half landed in 77431b6c closing #34)",
+      "target_author": "harpsychord",
+      "posted_by": null
+    },
+    {
+      "project": "turboderp-org/exllamav3",
+      "type": "Local Canary Only",
+      "ref": "#660",
+      "url": "https://github.com/turboderp-org/exllamav3/pull/660",
+      "summary": "Local canary: -99.92% plain / -99.81% MTP identical-prompt disk reads, bit-exact",
+      "status": "Open (slow-storage non-repeated test pending)",
+      "target_author": "Komeiji-Shiki",
+      "posted_by": null
+    }
+  ]
+}
