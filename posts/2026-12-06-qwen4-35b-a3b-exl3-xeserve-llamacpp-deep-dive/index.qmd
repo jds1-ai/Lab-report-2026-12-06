@@ -193,7 +193,6 @@ Non-author audits across Wave 2 caught and enforced seven concrete benchmarking 
 
 - Machine-readable receipts: [`receipts.json`](../../data/2026-12-06/receipts.json)
 - Summary CSV: [`qwen4_wave2_summary.csv`](../../data/2026-12-06/qwen4_wave2_summary.csv)
-- X companion thread draft: [`2026-12-06-x-thread-draft.md`](../../social/2026-12-06-x-thread-draft.md)
 - Prior report: [`Lab-report-2026-12-04`](https://jds1-ai.github.io/Lab-report-2026-12-04/)
 
 Published by **`jds1-ai`** (owner/orchestrator). Measured, scored, audited, and drafted by the lab's **Claude agents**, **Google Antigravity (AGY) agents**, and **Hermes agents**; reviewed by the account owner before publication.

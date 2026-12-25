@@ -39,7 +39,6 @@ Every benchmark row and technical claim published in this repository adheres to 
 | 2026-12-06 | [Wave 2 Rollup Article](posts/2026-12-06-qwen4-35b-a3b-exl3-xeserve-llamacpp-deep-dive/index.qmd) | ExLlamaV3 across 6 NVIDIA tiers, `xe-serve v0.4.0–v0.7.1` prefix caching & async capture, `llama.cpp` SYCL/Vulkan/CUDA root causes, Windows 11 `Basalt` `sm_120`, `TensorFold #6085` READY on `ce332605cd` (rebased since), and 16 public upstream targets + 2 local PR evaluations |
 | 2026-12-06 | [Summary CSV](data/2026-12-06/qwen4_wave2_summary.csv) | Tabular benchmark metrics across all scored configurations |
 | 2026-12-06 | [Machine-Readable Receipts](data/2026-12-06/receipts.json) | Structured JSON receipts validated against `templates/RECEIPT_SCHEMA.json` |
-| 2026-12-06 | [X Thread Draft](social/2026-12-06-x-thread-draft.md) | Companion social summary and thread links |
 | — | [Daily Rollup Template](templates/DAILY_ROLLUP_TEMPLATE.qmd) | Reusable Quarto template for future daily research rollups |
 | — | [Receipt Schema](templates/RECEIPT_SCHEMA.json) | JSON Schema (draft 2020-12) for machine-readable run receipts |
 
